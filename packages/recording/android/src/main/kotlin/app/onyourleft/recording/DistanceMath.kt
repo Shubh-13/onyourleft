@@ -38,6 +38,7 @@ internal fun computeDistanceStep(
     segmentIndex: Int,
     latitude: Double,
     longitude: Double,
+    horizontalAccuracyMeters: Double? = null,
 ): DistanceStep {
     val previousCumulative = previous?.cumulativeDistanceMeters ?: 0.0
     if (previous == null || previous.segmentIndex != segmentIndex) {
@@ -49,7 +50,12 @@ internal fun computeDistanceStep(
         latitude,
         longitude,
     )
-    val delta = if (raw < STATIONARY_DISTANCE_METERS) 0.0 else raw
+    val accuracyFloor = maxOf(
+        previous.horizontalAccuracyMeters ?: 0.0,
+        horizontalAccuracyMeters ?: 0.0,
+    )
+    val threshold = maxOf(STATIONARY_DISTANCE_METERS, accuracyFloor)
+    val delta = if (raw < threshold) 0.0 else raw
     return DistanceStep(delta, previousCumulative + delta)
 }
 
@@ -65,6 +71,7 @@ internal fun buildAcceptedSample(
         segmentIndex = segmentIndex,
         latitude = fix.latitude,
         longitude = fix.longitude,
+        horizontalAccuracyMeters = fix.horizontalAccuracyMeters,
     )
     return StoredSample(
         sequence = sequence,

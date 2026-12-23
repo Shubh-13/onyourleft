@@ -27,6 +27,9 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   final List<MapTrackPoint> _points = [];
   int _lastSequence = -1;
   StreamSubscription<RecordingSnapshot>? _subscription;
+  Timer? _ticker;
+  RecordingSnapshot _snapshot = RecordingSnapshot.idle();
+  DateTime? _snapshotAt;
   String? _activityId;
   String? _error;
   bool _starting = false;
@@ -44,6 +47,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _subscription?.cancel();
+    _ticker?.cancel();
     unawaited(_wakelock.setEnabled(false));
     super.dispose();
   }
@@ -61,6 +65,12 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     await _wakelock.setEnabled(keepOn);
 
     _subscription = recording.snapshots().listen(_onSnapshot);
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _snapshot.status == RecordingStatus.recording) {
+        setState(() {});
+      }
+    });
 
     var snapshot = ref.read(sessionControllerProvider);
     if (!snapshot.isActive && widget.startType != null) {
@@ -97,6 +107,8 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
 
   void _onSnapshot(RecordingSnapshot snapshot) {
     ref.read(sessionControllerProvider.notifier).apply(snapshot);
+    _snapshot = snapshot;
+    _snapshotAt = DateTime.now();
     _activityId = snapshot.activityId ?? _activityId;
     final sample = snapshot.latestSample;
     if (sample == null) {
@@ -170,6 +182,27 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  RecordingSnapshot _displayedSnapshot(RecordingSnapshot snapshot) {
+    if (snapshot.status != RecordingStatus.recording || _snapshotAt == null) {
+      return snapshot;
+    }
+    final extraMs = DateTime.now().difference(_snapshotAt!).inMilliseconds;
+    if (extraMs <= 0) {
+      return snapshot;
+    }
+    return RecordingSnapshot(
+      status: snapshot.status,
+      movingDurationMs: snapshot.movingDurationMs + extraMs,
+      distanceMeters: snapshot.distanceMeters,
+      gpsLocked: snapshot.gpsLocked,
+      activityId: snapshot.activityId,
+      type: snapshot.type,
+      lastLatitude: snapshot.lastLatitude,
+      lastLongitude: snapshot.lastLongitude,
+      latestSample: snapshot.latestSample,
+    );
+  }
+
   void _leaveRecording() {
     if (context.canPop()) {
       context.pop();
@@ -182,7 +215,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   Widget build(BuildContext context) {
     ref.watch(prefsControllerProvider);
     final units = ref.read(prefsControllerProvider.notifier).units;
-    final snapshot = ref.watch(sessionControllerProvider);
+    final snapshot = _displayedSnapshot(ref.watch(sessionControllerProvider));
 
     return PopScope(
       canPop: context.canPop(),

@@ -10,6 +10,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 internal const val HEADER_UPDATE_INTERVAL_MS = 5000L
+internal const val SNAPSHOT_INTERVAL_MS = 1000L
 
 /**
  * Single-writer recording state machine. GPS filtering and SQLite work run on
@@ -34,7 +35,7 @@ internal class RecordingEngine(private val context: Context) {
             if (status == SessionStatus.RECORDING) {
                 persistHeader(force = false)
                 emitSnapshot()
-                writer.postDelayed(this, HEADER_UPDATE_INTERVAL_MS)
+                writer.postDelayed(this, SNAPSHOT_INTERVAL_MS)
             }
         }
     }
@@ -258,7 +259,7 @@ internal class RecordingEngine(private val context: Context) {
             return
         }
         val current = requireHeader()
-        val moving = currentMovingMs(fix.elapsedRealtimeNanos)
+        val moving = currentMovingMs()
         val sample = buildAcceptedSample(
             fix = fix,
             sequence = (lastSample?.sequence ?: -1) + 1,
@@ -268,7 +269,6 @@ internal class RecordingEngine(private val context: Context) {
         )
         requireStore().insertSample(current.id, sample)
         lastSample = sample
-        frozenMovingMs = moving
         persistHeader(force = false)
         emitSnapshot()
     }
@@ -326,7 +326,7 @@ internal class RecordingEngine(private val context: Context) {
 
     private fun scheduleHeaderTicks() {
         writer.removeCallbacks(headerTick)
-        writer.postDelayed(headerTick, HEADER_UPDATE_INTERVAL_MS)
+        writer.postDelayed(headerTick, SNAPSHOT_INTERVAL_MS)
     }
 
     private fun emitSnapshot(): Map<String, Any?> {

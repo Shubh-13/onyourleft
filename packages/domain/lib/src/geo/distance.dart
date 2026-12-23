@@ -27,6 +27,7 @@ DistanceStep computeDistanceStep({
   required int segmentIndex,
   required double latitude,
   required double longitude,
+  double? horizontalAccuracyMeters,
 }) {
   final previousCumulative = previous?.cumulativeDistanceMeters ?? 0;
   if (previous == null || previous.segmentIndex != segmentIndex) {
@@ -42,7 +43,14 @@ DistanceStep computeDistanceStep({
     latitude2: latitude,
     longitude2: longitude,
   );
-  final delta = raw < stationaryDistanceMeters ? 0.0 : raw;
+  final accuracyFloor = [
+    previous.horizontalAccuracyMeters ?? 0,
+    horizontalAccuracyMeters ?? 0,
+  ].reduce((left, right) => left > right ? left : right);
+  final threshold = accuracyFloor > stationaryDistanceMeters
+      ? accuracyFloor
+      : stationaryDistanceMeters;
+  final delta = raw < threshold ? 0.0 : raw;
   return DistanceStep(
     distanceDeltaMeters: delta,
     cumulativeDistanceMeters: previousCumulative + delta,
@@ -63,6 +71,7 @@ LocationSample buildAcceptedSample({
     segmentIndex: segmentIndex,
     latitude: fix.latitude,
     longitude: fix.longitude,
+    horizontalAccuracyMeters: fix.horizontalAccuracyMeters,
   );
   return LocationSample(
     activityId: activityId,

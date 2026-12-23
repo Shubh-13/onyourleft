@@ -18,14 +18,24 @@ void main() {
 
   test('pause gaps are excluded from distance', () {
     final first = buildAcceptedSample(
-      fix: fix(timestampEpochMs: 1000, latitude: 0, longitude: 0),
+      fix: fix(
+        timestampEpochMs: 1000,
+        latitude: 0,
+        longitude: 0,
+        accuracy: 1,
+      ),
       sequence: 0,
       segmentIndex: 0,
       movingElapsedMs: 0,
       previous: null,
     );
     final second = buildAcceptedSample(
-      fix: fix(timestampEpochMs: 2000, latitude: 0.00003, longitude: 0),
+      fix: fix(
+        timestampEpochMs: 2000,
+        latitude: 0.00003,
+        longitude: 0,
+        accuracy: 1,
+      ),
       sequence: 1,
       segmentIndex: 0,
       movingElapsedMs: 1000,
@@ -65,6 +75,30 @@ void main() {
     expect(jitter.sequence, 1);
   });
 
+  test('movement smaller than GPS accuracy is stored with zero delta', () {
+    final first = buildAcceptedSample(
+      fix: fix(timestampEpochMs: 1000, latitude: 0, longitude: 0, accuracy: 8),
+      sequence: 0,
+      segmentIndex: 0,
+      movingElapsedMs: 0,
+      previous: null,
+    );
+    final jitter = buildAcceptedSample(
+      fix: fix(
+        timestampEpochMs: 2000,
+        latitude: 0.00003,
+        longitude: 0,
+        accuracy: 8,
+      ),
+      sequence: 1,
+      segmentIndex: 0,
+      movingElapsedMs: 1000,
+      previous: first,
+    );
+    expect(jitter.distanceDeltaMeters, 0);
+    expect(jitter.cumulativeDistanceMeters, 0);
+  });
+
   test('cumulativeDistanceMeters is monotonic non-decreasing', () {
     LocationSample? previous;
     var cumulative = 0.0;
@@ -74,6 +108,7 @@ void main() {
           timestampEpochMs: 1000 + i * 1000,
           latitude: i * 0.00003,
           longitude: 0,
+          accuracy: 1,
         ),
         sequence: i,
         segmentIndex: 0,

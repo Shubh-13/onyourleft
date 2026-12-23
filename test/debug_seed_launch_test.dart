@@ -13,12 +13,23 @@ void main() {
     );
   });
 
-  test('debug builds may seed review activities', () {
+  test('debug builds do not seed unless explicitly requested', () {
     expect(
       shouldSeedReviewActivities(
         isReleaseMode: false,
         isDebugMode: true,
         seedDefine: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('debug builds seed only when ONYLEFT_SEED is set', () {
+    expect(
+      shouldSeedReviewActivities(
+        isReleaseMode: false,
+        isDebugMode: true,
+        seedDefine: true,
       ),
       isTrue,
     );

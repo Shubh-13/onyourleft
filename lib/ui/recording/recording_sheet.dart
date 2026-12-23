@@ -24,9 +24,7 @@ class RecordingSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final paused = snapshot.status == RecordingStatus.paused;
-    final pace = snapshot.distanceMeters <= 0
-        ? null
-        : snapshot.movingDurationMs / snapshot.distanceMeters;
+    final pace = livePaceSecPerKm(snapshot);
     final typeLabel = snapshot.type == ActivityType.walk ? 'Walk' : 'Run';
 
     return Container(
@@ -114,6 +112,26 @@ class RecordingSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Live pace in seconds per kilometer. Hide nonsense values while GPS is noisy
+/// or the session has barely moved.
+double? livePaceSecPerKm(RecordingSnapshot snapshot) {
+  if (snapshot.distanceMeters < 20) {
+    return null;
+  }
+  final speed = snapshot.latestSample?.speedMps;
+  if (speed != null && speed >= 0.5) {
+    return 1000 / speed;
+  }
+  if (snapshot.movingDurationMs <= 0) {
+    return null;
+  }
+  final average = snapshot.movingDurationMs / snapshot.distanceMeters;
+  if (!average.isFinite || average > 1800) {
+    return null;
+  }
+  return average;
 }
 
 class _MapStat extends StatelessWidget {

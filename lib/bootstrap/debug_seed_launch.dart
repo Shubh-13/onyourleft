@@ -3,7 +3,13 @@ import 'package:flutter/foundation.dart';
 
 const bool onyleftSeedDefine = bool.fromEnvironment('ONYLEFT_SEED');
 
-/// Debug/screenshot seed. Release builds never insert sample activities.
+const reviewSeedActivityIds = <String>[
+  'seed-completed-run',
+  'seed-evening-run',
+  'seed-weekend-run',
+];
+
+/// Sample activities are opt-in. Installable debug APKs must start empty.
 bool shouldSeedReviewActivities({
   required bool isReleaseMode,
   required bool isDebugMode,
@@ -12,7 +18,16 @@ bool shouldSeedReviewActivities({
   if (isReleaseMode) {
     return false;
   }
-  return isDebugMode || seedDefine;
+  return seedDefine && isDebugMode;
+}
+
+Future<void> removeReviewSeedActivities(ActivityDatabase db) async {
+  final activities = ActivityRepository(db);
+  for (final id in reviewSeedActivityIds) {
+    if (await activities.getById(id) != null) {
+      await activities.deleteActivity(id);
+    }
+  }
 }
 
 Future<void> seedReviewActivitiesIfNeeded(ActivityDatabase db) async {
@@ -21,6 +36,7 @@ Future<void> seedReviewActivitiesIfNeeded(ActivityDatabase db) async {
     isDebugMode: kDebugMode,
     seedDefine: onyleftSeedDefine,
   )) {
+    await removeReviewSeedActivities(db);
     return;
   }
 

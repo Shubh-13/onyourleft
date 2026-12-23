@@ -28,9 +28,12 @@ class DistanceMathTest {
 
     @Test
     fun pauseGapIsExcludedAndStationaryFloorIsHalfMeter() {
-        val first = buildAcceptedSample(gps(1000, 0.0, 0.0), 0, 0, 0, null)
-        val second = buildAcceptedSample(gps(2000, 0.00003, 0.0), 1, 0, 1000, first)
+        val first = buildAcceptedSample(gps(1000, 0.0, 0.0, 1.0), 0, 0, 0, null)
+        val second = buildAcceptedSample(gps(2000, 0.00003, 0.0, 1.0), 1, 0, 1000, first)
         assertTrue(second.distanceDeltaMeters > 0)
+
+        val noisy = buildAcceptedSample(gps(2000, 0.00003, 0.0, 8.0), 1, 0, 1000, first)
+        assertEquals(0.0, noisy.distanceDeltaMeters, 0.0)
 
         val resumed = buildAcceptedSample(gps(10000, 0.01, 0.0), 2, 1, 2000, second)
         assertEquals(0.0, resumed.distanceDeltaMeters, 0.0)
@@ -41,13 +44,18 @@ class DistanceMathTest {
         assertEquals(0.5, STATIONARY_DISTANCE_METERS, 0.0)
     }
 
-    private fun gps(timestampEpochMs: Long, latitude: Double, longitude: Double): GpsFix {
+    private fun gps(
+        timestampEpochMs: Long,
+        latitude: Double,
+        longitude: Double,
+        accuracy: Double = 8.0,
+    ): GpsFix {
         return GpsFix(
             timestampEpochMs = timestampEpochMs,
             latitude = latitude,
             longitude = longitude,
             elapsedRealtimeNanos = timestampEpochMs * 1_000_000,
-            horizontalAccuracyMeters = 8.0,
+            horizontalAccuracyMeters = accuracy,
         )
     }
 }

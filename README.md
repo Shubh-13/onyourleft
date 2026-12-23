@@ -53,7 +53,7 @@ export JAVA_HOME=/path/to/jdk-21
 flutter run --debug
 ```
 
-Debug builds seed sample completed activities so home, history, and activity detail can be reviewed without a GPS session. Release builds do not seed.
+Installable builds start with an empty history. Sample activities are inserted only when a debug build is launched with `--dart-define=ONYLEFT_SEED=true`.
 
 Chrome can review the same saved-activity screens:
 
