@@ -9,6 +9,7 @@ environment:
 workspace:
   - packages/domain
   - packages/data
+  - packages/recording
 
 dependencies:
   flutter:
@@ -18,6 +19,8 @@ dependencies:
     path: packages/domain
   data:
     path: packages/data
+  recording:
+    path: packages/recording
 
 dev_dependencies:
   flutter_test:

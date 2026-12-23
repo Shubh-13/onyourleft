@@ -7,3 +7,4 @@ analyzer:
     - docs/**
     - packages/domain/**
     - packages/data/**
+    - packages/recording/**

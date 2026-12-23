@@ -1,0 +1,1 @@
+-keep class app.onyourleft.recording.BundledSqlite { *; }
