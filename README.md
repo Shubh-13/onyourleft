@@ -2,11 +2,73 @@
 
 Open-source, local-first Android app for recording runs and walks.
 
-V1 stores every activity on the phone. There is no backend, account, cloud sync, or social feed.
+V1 stores every activity on the phone. Recording, storage, review, and metrics work offline after install. There is no backend, account, cloud sync, or social feed.
 
-## Status
+## Requirements
 
-V1 implementation is in progress on `cursor/v1-implementation-8fdd`.
+- Flutter (stable)
+- Android SDK
+- JDK 21, including `javac`. MapLibre needs JDK 21 for Android builds.
+
+Android `minSdk` is 26.
+
+## Packages
+
+This repository is a Dart workspace. From the repository root:
+
+```bash
+flutter pub get
+```
+
+That resolves the app and the `domain`, `data`, and `recording` packages.
+
+## Tests and analysis
+
+From the repository root:
+
+```bash
+flutter analyze
+flutter test
+```
+
+Package checks:
+
+```bash
+cd packages/data && flutter analyze && flutter test
+cd packages/recording && flutter analyze && flutter test
+cd packages/domain && dart analyze && dart test
+```
+
+Kotlin unit tests, from `android/`, with JDK 21 on `JAVA_HOME`:
+
+```bash
+export JAVA_HOME=/path/to/jdk-21
+./gradlew :recording:testDebugUnitTest
+```
+
+## Run
+
+```bash
+export JAVA_HOME=/path/to/jdk-21
+flutter run --debug
+```
+
+Debug builds seed sample completed activities so home, history, and activity detail can be reviewed without a GPS session. Release builds do not seed.
+
+## Debug APK
+
+```bash
+export JAVA_HOME=/path/to/jdk-21
+flutter build apk --debug
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-debug.apk`.
+
+## Privacy
+
+- Activity records and GPS traces stay on the device.
+- Android backup is off. `activity.db`, `activity.db-wal`, and `activity.db-shm` are excluded from cloud backup and device transfer.
+- V1 has no export path.
 
 ## Docs
 
@@ -14,3 +76,5 @@ V1 implementation is in progress on `cursor/v1-implementation-8fdd`.
 - [V1 technical design](docs/v1-technical-design.md)
 - [UI reference](docs/ui-reference.md)
 - [UI mockups](docs/ui-mockups/)
+- [Data package](packages/data/README.md)
+- [Recording package](packages/recording/README.md)
