@@ -72,6 +72,8 @@ flutter build apk --debug
 
 The APK is written to `build/app/outputs/flutter-apk/app-debug.apk`.
 
+GitHub Actions also builds this debug APK. Open the **Debug APK** workflow run for the branch or pull request, then download the `onyourleft-debug-apk` artifact.
+
 ## Privacy
 
 - Activity records and GPS traces stay on the device.
