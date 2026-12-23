@@ -1,19 +1,18 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const OnYourLeftApp());
-}
+import 'app.dart';
+import 'bootstrap/app_bootstrap.dart';
+import 'state/providers.dart';
 
-class OnYourLeftApp extends StatelessWidget {
-  const OnYourLeftApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'onyourleft',
-      home: Scaffold(
-        body: Center(child: Text('onyourleft')),
-      ),
-    );
-  }
+Future<void> main() async {
+  final services = await bootstrapApp();
+  runApp(
+    ProviderScope(
+      overrides: [
+        appServicesProvider.overrideWithValue(services),
+      ],
+      child: const OnYourLeftApp(),
+    ),
+  );
 }

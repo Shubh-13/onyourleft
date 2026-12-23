@@ -88,6 +88,7 @@ class RecordingPlugin :
         var handedOff = false
         try {
             val activity = RecordingRuntime.requireVisibleActivity()
+            RecordingPermissions.requireAnyLocation(appContext)
             RecordingPermissions.requireFineLocation(appContext)
             val type = ActivityKind.fromStorage(call.argument<String>("type"))
                 ?: throw RecordingFault("invalid_type", "Activity type must be RUN or WALK.")
@@ -143,6 +144,7 @@ class RecordingPlugin :
         var handedOff = false
         try {
             val activity = RecordingRuntime.requireVisibleActivity()
+            RecordingPermissions.requireAnyLocation(appContext)
             val intent = Intent(activity, RecordingService::class.java)
                 .setAction(RecordingService.ACTION_RECOVER)
                 .putExtra(RecordingService.EXTRA_FROM_APP, true)

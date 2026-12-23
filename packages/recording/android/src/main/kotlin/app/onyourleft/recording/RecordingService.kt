@@ -19,7 +19,9 @@ class RecordingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startAsForeground()
+        if (!startAsForegroundOrRefuse(intent)) {
+            return START_NOT_STICKY
+        }
         val engine = RecordingRuntime.engine
             ?: RecordingEngine(applicationContext).also { RecordingRuntime.engine = it }
 
@@ -171,6 +173,25 @@ class RecordingService : Service() {
     private fun isTrustedCaller(intent: Intent): Boolean {
         return intent.getBooleanExtra(EXTRA_FROM_NOTIFICATION, false) ||
             intent.getBooleanExtra(EXTRA_FROM_APP, false)
+    }
+
+    private fun startAsForegroundOrRefuse(intent: Intent?): Boolean {
+        return try {
+            RecordingPermissions.requireAnyLocation(this)
+            startAsForeground()
+            true
+        } catch (error: Exception) {
+            refuseForegroundStart(intent, error)
+            false
+        }
+    }
+
+    private fun refuseForegroundStart(intent: Intent?, error: Exception) {
+        when (intent?.action) {
+            ACTION_START -> RecordingRuntime.completeStart(error)
+            ACTION_RECOVER -> RecordingRuntime.completeRecover(error)
+        }
+        stopSelf()
     }
 
     private fun startAsForeground() {

@@ -11,10 +11,27 @@ internal object RecordingPermissions {
             PackageManager.PERMISSION_GRANTED
     }
 
-    fun hasCoarseOnly(context: Context): Boolean {
-        val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+    fun hasCoarseLocation(context: Context): Boolean {
+        return context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
-        return coarse && !hasFineLocation(context)
+    }
+
+    fun hasAnyLocation(context: Context): Boolean {
+        return hasFineLocation(context) || hasCoarseLocation(context)
+    }
+
+    fun hasCoarseOnly(context: Context): Boolean {
+        return hasCoarseLocation(context) && !hasFineLocation(context)
+    }
+
+    fun requireAnyLocation(context: Context) {
+        if (hasAnyLocation(context)) {
+            return
+        }
+        throw RecordingFault(
+            "permission_denied",
+            "Location permission is required to start the recording service.",
+        )
     }
 
     fun requireFineLocation(context: Context) {
