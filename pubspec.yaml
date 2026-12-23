@@ -8,6 +8,7 @@ environment:
 
 workspace:
   - packages/domain
+  - packages/data
 
 dependencies:
   flutter:
@@ -15,6 +16,8 @@ dependencies:
   material_ui: ^1.1.0
   domain:
     path: packages/domain
+  data:
+    path: packages/data
 
 dev_dependencies:
   flutter_test:

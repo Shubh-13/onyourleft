@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Design and the Android writer use camelCase column names.
+          case_from_dart_to_sql: preserve
