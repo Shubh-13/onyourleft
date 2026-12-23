@@ -1,4 +1,5 @@
 import 'package:data/data.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../recording/permission_gateway.dart';
@@ -28,7 +29,9 @@ Future<AppServices> bootstrapApp() async {
   final database = openActivityDatabase();
   await ActivityRepository(database).listCompletedRecents(limit: 1);
   await seedReviewActivitiesIfNeeded(database);
-  final recording = PluginRecordingGateway();
+  final recording = kIsWeb
+      ? const UnavailableRecordingGateway()
+      : PluginRecordingGateway();
   return AppServices(
     database: database,
     preferences: await ActivityPreferences.open(),
@@ -36,6 +39,6 @@ Future<AppServices> bootstrapApp() async {
     permissions: DevicePermissionGateway(
       hasFineLocation: recording.hasFineLocationPermission,
     ),
-    wakelock: PluginWakelockGateway(),
+    wakelock: kIsWeb ? NoopWakelockGateway() : PluginWakelockGateway(),
   );
 }

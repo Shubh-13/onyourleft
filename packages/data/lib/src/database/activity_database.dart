@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 
+import 'memory_executor.dart';
 import 'pragmas.dart';
 import 'schema.dart';
 import 'tables/activities.dart';
@@ -17,11 +17,9 @@ part 'activity_database.g.dart';
 class ActivityDatabase extends _$ActivityDatabase {
   ActivityDatabase(super.executor);
 
-  /// In-memory executor for tests. Foreign keys and busy timeout still apply.
+  /// In-memory executor for tests and the Chrome review target.
   factory ActivityDatabase.memory() {
-    return ActivityDatabase(
-      NativeDatabase.memory(setup: configureActivityConnection),
-    );
+    return ActivityDatabase(openMemoryExecutor());
   }
 
   @override

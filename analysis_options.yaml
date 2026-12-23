@@ -8,3 +8,4 @@ analyzer:
     - packages/domain/**
     - packages/data/**
     - packages/recording/**
+    - web/**

@@ -55,6 +55,14 @@ flutter run --debug
 
 Debug builds seed sample completed activities so home, history, and activity detail can be reviewed without a GPS session. Release builds do not seed.
 
+Chrome can review the same saved-activity screens:
+
+```bash
+flutter run -d chrome --debug
+```
+
+Recording stays Android-only.
+
 ## Debug APK
 
 ```bash

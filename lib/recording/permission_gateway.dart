@@ -1,7 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
+
+import '../ui/map/map_support_stub.dart'
+    if (dart.library.io) '../ui/map/map_support_io.dart';
 
 enum LocationReadiness { ready, needsPermission, coarseOnly, unavailable }
 
@@ -80,7 +81,7 @@ class DevicePermissionGateway implements PermissionGateway {
     return _isAndroid;
   }
 
-  bool get _isAndroid => !kIsWeb && Platform.isAndroid;
+  bool get _isAndroid => !kIsWeb && isAndroidPlatform;
 }
 
 class GrantedPermissionGateway implements PermissionGateway {

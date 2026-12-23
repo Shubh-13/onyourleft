@@ -65,3 +65,43 @@ class PluginRecordingGateway implements RecordingGateway {
     }
   }
 }
+
+/// Chrome review target: recording stays Android-only.
+class UnavailableRecordingGateway implements RecordingGateway {
+  const UnavailableRecordingGateway();
+
+  @override
+  Stream<RecordingSnapshot> snapshots() => const Stream.empty();
+
+  @override
+  Future<bool> hasFineLocationPermission() async => false;
+
+  @override
+  Future<RecordingSnapshot> start(ActivityType type) {
+    throw UnsupportedError('Recording is available on Android');
+  }
+
+  @override
+  Future<RecordingSnapshot> pause() {
+    throw UnsupportedError('Recording is available on Android');
+  }
+
+  @override
+  Future<RecordingSnapshot> resume() {
+    throw UnsupportedError('Recording is available on Android');
+  }
+
+  @override
+  Future<String> stop() {
+    throw UnsupportedError('Recording is available on Android');
+  }
+
+  @override
+  Future<void> discard() async {}
+
+  @override
+  Future<RecordingSnapshot?> recover() async => null;
+
+  @override
+  Future<RecordingSnapshot> currentSnapshot() async => RecordingSnapshot.idle();
+}
