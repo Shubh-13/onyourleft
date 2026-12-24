@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../routing/navigation.dart';
 import '../../state/providers.dart';
 import '../../storage/map_snapshot_store.dart';
 import '../format/display_format.dart';
@@ -43,14 +44,16 @@ class _SaveActivityScreenState extends ConsumerState<SaveActivityScreen> {
   }
 
   Future<void> _load() async {
-    final activity =
-        await ref.read(activityRepositoryProvider).getById(widget.activityId);
+    final activity = await ref
+        .read(activityRepositoryProvider)
+        .getById(widget.activityId);
     if (activity == null) {
       setState(() => _error = 'Activity not found');
       return;
     }
-    final track =
-        await ref.read(sampleRepositoryProvider).mapTrack(widget.activityId);
+    final track = await ref
+        .read(sampleRepositoryProvider)
+        .mapTrack(widget.activityId);
     if (!mounted) {
       return;
     }
@@ -79,7 +82,9 @@ class _SaveActivityScreenState extends ConsumerState<SaveActivityScreen> {
       }
       final title = _title.text.trim();
       final notes = _notes.text.trim();
-      await ref.read(activityRepositoryProvider).updateMetadata(
+      await ref
+          .read(activityRepositoryProvider)
+          .updateMetadata(
             id: activity.id,
             title: title.isEmpty ? null : title,
             notes: notes.isEmpty ? null : notes,
@@ -87,7 +92,7 @@ class _SaveActivityScreenState extends ConsumerState<SaveActivityScreen> {
           );
       ref.read(historyEpochProvider.notifier).bump();
       if (mounted) {
-        context.go('/activity/${activity.id}');
+        context.pushReplacement('/activity/${activity.id}');
       }
     } catch (error) {
       if (mounted) {
@@ -99,66 +104,100 @@ class _SaveActivityScreenState extends ConsumerState<SaveActivityScreen> {
     }
   }
 
+  Widget _withBack({required Widget child}) {
+    return PopScope(
+      canPop: canLeave(context),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          popOrGo(context);
+        }
+      },
+      child: child,
+    );
+  }
+
+  PreferredSizeWidget _saveAppBar() {
+    return AppBar(
+      leading: IconButton(
+        tooltip: 'Back',
+        onPressed: () => popOrGo(context),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      title: const Text('Save activity'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_error != null && _activity == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Save activity')),
-        body: Center(child: Text(_error!)),
+      return _withBack(
+        child: Scaffold(
+          appBar: _saveAppBar(),
+          body: Center(child: Text(_error!)),
+        ),
       );
     }
     if (_activity == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return _withBack(
+        child: Scaffold(
+          appBar: _saveAppBar(),
+          body: const Center(child: CircularProgressIndicator()),
+        ),
+      );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Save activity')),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 240,
-            width: double.infinity,
-            child: TrackMap(points: _track, handle: _mapHandle),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-              children: [
-                TextField(
-                  controller: _title,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Title',
-                    border: OutlineInputBorder(),
+    return _withBack(
+      child: Scaffold(
+        appBar: _saveAppBar(),
+        body: Column(
+          children: [
+            SizedBox(
+              height: 240,
+              width: double.infinity,
+              child: TrackMap(points: _track, handle: _mapHandle),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                children: [
+                  TextField(
+                    controller: _title,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Title',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _notes,
-                  minLines: 3,
-                  maxLines: 6,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Description',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  TextField(
+                    controller: _notes,
+                    minLines: 3,
+                    maxLines: 6,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Text(_saving ? 'Saving…' : 'Save'),
                   ),
                 ],
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(_saving ? 'Saving…' : 'Save'),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

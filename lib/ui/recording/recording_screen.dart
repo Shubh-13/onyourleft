@@ -9,6 +9,7 @@ import 'package:recording/recording.dart';
 
 import '../../recording/permission_gateway.dart';
 import '../../recording/wakelock_gateway.dart';
+import '../../routing/navigation.dart';
 import '../../state/providers.dart';
 import '../map/track_map.dart';
 import 'recording_sheet.dart';
@@ -76,8 +77,9 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     if (!snapshot.isActive && widget.startType != null) {
       setState(() => _starting = true);
       try {
-        final permissions =
-            await ref.read(permissionGatewayProvider).requestForRecording();
+        final permissions = await ref
+            .read(permissionGatewayProvider)
+            .requestForRecording();
         if (!permissions.canRecord) {
           throw StateError(
             permissions.location == LocationReadiness.coarseOnly
@@ -154,7 +156,9 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     final paused =
         ref.read(sessionControllerProvider).status == RecordingStatus.paused;
     try {
-      final snapshot = paused ? await recording.resume() : await recording.pause();
+      final snapshot = paused
+          ? await recording.resume()
+          : await recording.pause();
       _onSnapshot(snapshot);
     } catch (error) {
       _showError('$error');
@@ -168,7 +172,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
       ref.read(historyEpochProvider.notifier).bump();
       await _wakelock.setEnabled(false);
       if (mounted) {
-        context.go('/activity/$id/save');
+        context.pushReplacement('/activity/$id/save');
       }
     } catch (error) {
       _showError('$error');
@@ -179,7 +183,8 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   RecordingSnapshot _displayedSnapshot(RecordingSnapshot snapshot) {
@@ -204,11 +209,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   }
 
   void _leaveRecording() {
-    if (context.canPop()) {
-      context.pop();
-      return;
-    }
-    context.go('/');
+    popOrGo(context);
   }
 
   @override
@@ -218,10 +219,10 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     final snapshot = _displayedSnapshot(ref.watch(sessionControllerProvider));
 
     return PopScope(
-      canPop: context.canPop(),
+      canPop: canLeave(context),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
-          context.go('/');
+          popOrGo(context);
         }
       },
       child: Scaffold(

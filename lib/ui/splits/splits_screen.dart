@@ -3,6 +3,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 
+import '../../routing/navigation.dart';
 import '../../state/providers.dart';
 import '../format/display_format.dart';
 import 'split_chart.dart';
@@ -48,8 +49,9 @@ class _SplitsScreenState extends ConsumerState<SplitsScreen> {
   }
 
   Future<void> _load() async {
-    final rows =
-        await ref.read(sampleRepositoryProvider).splitProjection(widget.activityId);
+    final rows = await ref
+        .read(sampleRepositoryProvider)
+        .splitProjection(widget.activityId);
     _samples = [
       for (final row in rows)
         SplitSample(
@@ -88,7 +90,8 @@ class _SplitsScreenState extends ConsumerState<SplitsScreen> {
       });
     } on ArgumentError catch (error) {
       setState(() {
-        _error = error.message?.toString() ??
+        _error =
+            error.message?.toString() ??
             'That interval produces too many splits. Choose a larger interval.';
         _splits = const [];
       });
@@ -128,112 +131,133 @@ class _SplitsScreenState extends ConsumerState<SplitsScreen> {
     ref.watch(prefsControllerProvider);
     final units = ref.read(prefsControllerProvider.notifier).units;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Splits')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-              children: [
-                SegmentedButton<SplitKind>(
-                  segments: const [
-                    ButtonSegment(value: SplitKind.distance, label: Text('Distance')),
-                    ButtonSegment(value: SplitKind.time, label: Text('Time')),
-                  ],
-                  selected: {_kind},
-                  onSelectionChanged: (value) {
-                    setState(() {
-                      _kind = value.first;
-                      _direction = _kind == SplitKind.distance
-                          ? SplitDirection.timePerDistance
-                          : SplitDirection.distancePerTime;
-                    });
-                    _recompute();
-                    _persistDefaults();
-                  },
-                ),
-                const SizedBox(height: 12),
-                SegmentedButton<SplitDirection>(
-                  segments: const [
-                    ButtonSegment(
-                      value: SplitDirection.timePerDistance,
-                      label: Text('Time / distance'),
-                    ),
-                    ButtonSegment(
-                      value: SplitDirection.distancePerTime,
-                      label: Text('Distance / time'),
-                    ),
-                  ],
-                  selected: {_direction},
-                  onSelectionChanged: (value) {
-                    setState(() {
-                      _direction = value.first;
-                      _kind = _direction == SplitDirection.timePerDistance
-                          ? SplitKind.distance
-                          : SplitKind.time;
-                    });
-                    _recompute();
-                    _persistDefaults();
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _intervalController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: _kind == SplitKind.distance
-                        ? 'Interval (${distanceUnitLabel(units)})'
-                        : 'Interval (minutes)',
-                    filled: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+    return PopScope(
+      canPop: canLeave(context),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          popOrGo(context, fallback: '/activity/${widget.activityId}');
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: () =>
+                popOrGo(context, fallback: '/activity/${widget.activityId}'),
+            icon: const Icon(Icons.arrow_back),
+          ),
+          title: const Text('Splits'),
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                children: [
+                  SegmentedButton<SplitKind>(
+                    segments: const [
+                      ButtonSegment(
+                        value: SplitKind.distance,
+                        label: Text('Distance'),
+                      ),
+                      ButtonSegment(value: SplitKind.time, label: Text('Time')),
+                    ],
+                    selected: {_kind},
+                    onSelectionChanged: (value) {
+                      setState(() {
+                        _kind = value.first;
+                        _direction = _kind == SplitKind.distance
+                            ? SplitDirection.timePerDistance
+                            : SplitDirection.distancePerTime;
+                      });
+                      _recompute();
+                      _persistDefaults();
+                    },
                   ),
-                  onChanged: (_) {
-                    _recompute();
-                    _persistDefaults();
-                  },
-                ),
-                if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.error_outline),
-                      title: const Text('Cannot compute splits'),
-                      subtitle: Text(_error!),
-                    ),
+                  SegmentedButton<SplitDirection>(
+                    segments: const [
+                      ButtonSegment(
+                        value: SplitDirection.timePerDistance,
+                        label: Text('Time / distance'),
+                      ),
+                      ButtonSegment(
+                        value: SplitDirection.distancePerTime,
+                        label: Text('Distance / time'),
+                      ),
+                    ],
+                    selected: {_direction},
+                    onSelectionChanged: (value) {
+                      setState(() {
+                        _direction = value.first;
+                        _kind = _direction == SplitDirection.timePerDistance
+                            ? SplitKind.distance
+                            : SplitKind.time;
+                      });
+                      _recompute();
+                      _persistDefaults();
+                    },
                   ),
-                ],
-                const SizedBox(height: 16),
-                SplitChart(splits: _splits, direction: _direction),
-                const SizedBox(height: 12),
-                for (final split in _splits)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Card(
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _intervalController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: _kind == SplitKind.distance
+                          ? 'Interval (${distanceUnitLabel(units)})'
+                          : 'Interval (minutes)',
+                      filled: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onChanged: (_) {
+                      _recompute();
+                      _persistDefaults();
+                    },
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Card(
                       child: ListTile(
-                        title: Text(
-                          split.partial
-                              ? 'Split ${split.index + 1} · partial'
-                              : 'Split ${split.index + 1}',
-                        ),
-                        subtitle: Text(
-                          '${formatDistance(split.distanceMeters, units)} ${distanceUnitLabel(units)} · ${formatDurationMs(split.durationMs)}',
-                        ),
-                        trailing: Text(
-                          _direction == SplitDirection.timePerDistance
-                              ? '${formatPace(split.paceSecPerKm, units)} ${paceUnitLabel(units)}'
-                              : '${formatDistance(split.distanceMeters, units)} ${distanceUnitLabel(units)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).colorScheme.primary,
+                        leading: const Icon(Icons.error_outline),
+                        title: const Text('Cannot compute splits'),
+                        subtitle: Text(_error!),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  SplitChart(splits: _splits, direction: _direction),
+                  const SizedBox(height: 12),
+                  for (final split in _splits)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Card(
+                        child: ListTile(
+                          title: Text(
+                            split.partial
+                                ? 'Split ${split.index + 1} · partial'
+                                : 'Split ${split.index + 1}',
+                          ),
+                          subtitle: Text(
+                            '${formatDistance(split.distanceMeters, units)} ${distanceUnitLabel(units)} · ${formatDurationMs(split.durationMs)}',
+                          ),
+                          trailing: Text(
+                            _direction == SplitDirection.timePerDistance
+                                ? '${formatPace(split.paceSecPerKm, units)} ${paceUnitLabel(units)}'
+                                : '${formatDistance(split.distanceMeters, units)} ${distanceUnitLabel(units)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../routing/navigation.dart';
 import '../../state/providers.dart';
 import '../../storage/map_snapshot_store.dart';
 import '../../storage/snapshot_file.dart';
@@ -108,8 +109,35 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     await MapSnapshotStore().delete(activity.id);
     ref.read(historyEpochProvider.notifier).bump();
     if (mounted) {
-      context.go('/');
+      popOrGo(context);
     }
+  }
+
+  Widget _withBack({required Widget child}) {
+    return PopScope(
+      canPop: canLeave(context),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          popOrGo(context);
+        }
+      },
+      child: child,
+    );
+  }
+
+  PreferredSizeWidget _backAppBar({
+    required String title,
+    List<Widget>? actions,
+  }) {
+    return AppBar(
+      leading: IconButton(
+        tooltip: 'Back',
+        onPressed: () => popOrGo(context),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      title: Text(title),
+      actions: actions,
+    );
   }
 
   @override
@@ -121,40 +149,27 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('Activity')),
-            body: Center(child: Text('${snapshot.error}')),
+          return _withBack(
+            child: Scaffold(
+              appBar: _backAppBar(title: 'Activity'),
+              body: Center(child: Text('${snapshot.error}')),
+            ),
           );
         }
         if (!snapshot.hasData) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+          return _withBack(
+            child: Scaffold(
+              appBar: _backAppBar(title: 'Activity'),
+              body: const Center(child: CircularProgressIndicator()),
+            ),
           );
         }
         final data = snapshot.data!;
         final activity = data.activity;
-        final canPop = Navigator.of(context).canPop();
-        return PopScope(
-          canPop: canPop,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) {
-              context.go('/');
-            }
-          },
+        return _withBack(
           child: Scaffold(
-            appBar: AppBar(
-              leading: IconButton(
-                tooltip: 'Back',
-                onPressed: () {
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
-                  } else {
-                    context.go('/');
-                  }
-                },
-                icon: const Icon(Icons.arrow_back),
-              ),
-              title: Text(activityDisplayTitle(activity)),
+            appBar: _backAppBar(
+              title: activityDisplayTitle(activity),
               actions: [
                 IconButton(
                   tooltip: 'Edit',

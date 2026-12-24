@@ -61,20 +61,15 @@ class SessionBanner extends ConsumerWidget {
     );
   }
 
-  Future<void> _resume(
-    BuildContext context,
-    WidgetRef ref,
-    bool paused,
-  ) async {
+  Future<void> _resume(BuildContext context, WidgetRef ref, bool paused) async {
     if (paused) {
       try {
         final snapshot = await ref.read(recordingGatewayProvider).resume();
         ref.read(sessionControllerProvider.notifier).apply(snapshot);
       } catch (error) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$error')),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$error')));
         }
         return;
       }
@@ -90,13 +85,12 @@ class SessionBanner extends ConsumerWidget {
       ref.read(sessionControllerProvider.notifier).clear();
       ref.read(historyEpochProvider.notifier).bump();
       if (context.mounted) {
-        context.go('/activity/$id/save');
+        context.push('/activity/$id/save');
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$error')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
       }
     }
   }
