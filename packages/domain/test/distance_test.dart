@@ -73,6 +73,8 @@ void main() {
     expect(jitter.distanceDeltaMeters, 0);
     expect(jitter.cumulativeDistanceMeters, 0);
     expect(jitter.sequence, 1);
+    expect(jitter.latitude, first.latitude);
+    expect(jitter.longitude, first.longitude);
   });
 
   test('movement smaller than GPS accuracy is stored with zero delta', () {
@@ -97,6 +99,8 @@ void main() {
     );
     expect(jitter.distanceDeltaMeters, 0);
     expect(jitter.cumulativeDistanceMeters, 0);
+    expect(jitter.latitude, first.latitude);
+    expect(jitter.longitude, first.longitude);
   });
 
   test('cumulativeDistanceMeters is monotonic non-decreasing', () {

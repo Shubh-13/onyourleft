@@ -14,6 +14,12 @@ const double gpsMaxRunSpeedMps = 12;
 /// Implied-speed ceiling for a walk, in meters per second.
 const double gpsMaxWalkSpeedMps = 6;
 
+/// Consecutive accurate fixes required before the first lock.
+const int gpsWarmupFixCount = 3;
+
+/// Maximum spread of the warmup cluster, in meters.
+const double gpsWarmupClusterMeters = 20;
+
 /// Why a GPS fix was dropped. Rejected fixes are not stored.
 enum GpsRejectReason {
   mock,
@@ -42,7 +48,9 @@ class GpsFilterDecision {
 /// Rules:
 /// - Drop mock locations.
 /// - Drop invalid or stale timestamps / monotonic clocks.
-/// - Ignore fixes until the first sample with accuracy ≤ 20 m.
+/// - Ignore fixes until accuracy ≤ 20 m, then wait until a short cluster of
+///   those fixes agrees within [gpsWarmupClusterMeters]. Early GPS often
+///   wanders even after the first accurate-looking fix.
 /// - After lock, reject accuracy > 25 m.
 /// - Reject implied speed above 12 m/s for run or 6 m/s for walk.
 class GpsFilter {
@@ -52,6 +60,7 @@ class GpsFilter {
 
   bool _locked = false;
   GpsFix? _lastAccepted;
+  final List<GpsFix> _warmup = [];
 
   bool get isLocked => _locked;
   GpsFix? get lastAccepted => _lastAccepted;
@@ -64,6 +73,7 @@ class GpsFilter {
   void reset() {
     _locked = false;
     _lastAccepted = null;
+    _warmup.clear();
   }
 
   GpsFilterDecision consider(GpsFix fix) {
@@ -80,8 +90,17 @@ class GpsFilter {
     final accuracy = fix.horizontalAccuracyMeters;
     if (!_locked) {
       if (accuracy == null || accuracy > gpsLockAccuracyMeters) {
+        _warmup.clear();
         return const GpsFilterDecision.rejected(GpsRejectReason.unlocked);
       }
+      _warmup.add(fix);
+      if (_warmup.length > gpsWarmupFixCount) {
+        _warmup.removeAt(0);
+      }
+      if (!_warmupClustered()) {
+        return const GpsFilterDecision.rejected(GpsRejectReason.unlocked);
+      }
+      _warmup.clear();
     } else if (accuracy == null || accuracy > gpsMaxAccuracyMeters) {
       return const GpsFilterDecision.rejected(GpsRejectReason.accuracy);
     }
@@ -99,15 +118,35 @@ class GpsFilter {
     return const GpsFilterDecision.accepted();
   }
 
-  bool _isStale(GpsFix fix) {
-    final lastAccepted = _lastAccepted;
-    if (lastAccepted == null) {
+  bool _warmupClustered() {
+    if (_warmup.length < gpsWarmupFixCount) {
       return false;
     }
-    if (fix.timestampEpochMs <= lastAccepted.timestampEpochMs) {
+    for (var i = 0; i < _warmup.length; i++) {
+      for (var j = i + 1; j < _warmup.length; j++) {
+        final distance = haversineMeters(
+          latitude1: _warmup[i].latitude,
+          longitude1: _warmup[i].longitude,
+          latitude2: _warmup[j].latitude,
+          longitude2: _warmup[j].longitude,
+        );
+        if (distance > gpsWarmupClusterMeters) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  bool _isStale(GpsFix fix) {
+    final previous = _lastAccepted ?? (_warmup.isEmpty ? null : _warmup.last);
+    if (previous == null) {
+      return false;
+    }
+    if (fix.timestampEpochMs <= previous.timestampEpochMs) {
       return true;
     }
-    if (fix.elapsedRealtimeNanos <= lastAccepted.elapsedRealtimeNanos) {
+    if (fix.elapsedRealtimeNanos <= previous.elapsedRealtimeNanos) {
       return true;
     }
     return false;

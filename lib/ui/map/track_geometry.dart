@@ -1,5 +1,7 @@
 import 'package:data/data.dart';
 
+/// Split a track into pause-separated segments, keeping single-point segments
+/// so a stationary activity can still show a marker.
 List<List<MapTrackPoint>> splitTrackBySegment(List<MapTrackPoint> points) {
   if (points.isEmpty) {
     return const [];
@@ -9,20 +11,29 @@ List<List<MapTrackPoint>> splitTrackBySegment(List<MapTrackPoint> points) {
   for (var i = 1; i < points.length; i++) {
     final point = points[i];
     if (point.segmentIndex != current.last.segmentIndex) {
-      if (current.length >= 2) {
-        segments.add(current);
-      }
+      segments.add(current);
       current = <MapTrackPoint>[point];
     } else {
       current.add(point);
     }
   }
-  if (current.length >= 2) {
-    segments.add(current);
-  } else if (current.length == 1 && segments.isEmpty) {
-    segments.add(current);
-  }
+  segments.add(current);
   return segments;
+}
+
+/// True when every point sits on essentially the same coordinate.
+bool trackIsStationary(List<MapTrackPoint> points) {
+  if (points.isEmpty) {
+    return true;
+  }
+  final first = points.first;
+  for (final point in points) {
+    if ((point.latitude - first.latitude).abs() >= 0.00005 ||
+        (point.longitude - first.longitude).abs() >= 0.00005) {
+      return false;
+    }
+  }
+  return true;
 }
 
 List<T> downsampleSeries<T>(List<T> values, {int maxPoints = 160}) {

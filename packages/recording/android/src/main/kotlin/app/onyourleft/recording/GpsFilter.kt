@@ -4,6 +4,8 @@ internal const val GPS_LOCK_ACCURACY_METERS = 20.0
 internal const val GPS_MAX_ACCURACY_METERS = 25.0
 internal const val GPS_MAX_RUN_SPEED_MPS = 12.0
 internal const val GPS_MAX_WALK_SPEED_MPS = 6.0
+internal const val GPS_WARMUP_FIX_COUNT = 3
+internal const val GPS_WARMUP_CLUSTER_METERS = 20.0
 
 internal enum class GpsRejectReason {
     MOCK,
@@ -27,13 +29,15 @@ internal data class GpsFilterDecision(
 /**
  * GPS-only sample filter. Rules match `packages/domain` GpsFilter.
  * Pause/resume keeps lock and last-accepted state so a short pause does not
- * force a new 20 m lock.
+ * force a new 20 m lock. The first lock waits for a short cluster of accurate
+ * fixes so the start of a track does not follow GPS wander.
  */
 internal class GpsFilter(private val activityType: ActivityKind) {
     var isLocked: Boolean = false
         private set
     var lastAccepted: GpsFix? = null
         private set
+    private val warmup = ArrayList<GpsFix>(GPS_WARMUP_FIX_COUNT)
 
     /**
      * After reboot, a restored sample can carry a pre-reboot monotonic clock
@@ -52,6 +56,7 @@ internal class GpsFilter(private val activityType: ActivityKind) {
     fun reset() {
         isLocked = false
         lastAccepted = null
+        warmup.clear()
         ignorePreRebootMonotonicStale = false
     }
 
@@ -62,6 +67,7 @@ internal class GpsFilter(private val activityType: ActivityKind) {
     ) {
         isLocked = locked
         lastAccepted = last
+        warmup.clear()
         ignorePreRebootMonotonicStale =
             last != null &&
                 currentElapsedRealtimeNanos != null &&
@@ -82,8 +88,17 @@ internal class GpsFilter(private val activityType: ActivityKind) {
         val accuracy = fix.horizontalAccuracyMeters
         if (!isLocked) {
             if (accuracy == null || accuracy > GPS_LOCK_ACCURACY_METERS) {
+                warmup.clear()
                 return GpsFilterDecision.rejected(GpsRejectReason.UNLOCKED)
             }
+            warmup.add(fix)
+            if (warmup.size > GPS_WARMUP_FIX_COUNT) {
+                warmup.removeAt(0)
+            }
+            if (!warmupClustered()) {
+                return GpsFilterDecision.rejected(GpsRejectReason.UNLOCKED)
+            }
+            warmup.clear()
         } else if (accuracy == null || accuracy > GPS_MAX_ACCURACY_METERS) {
             return GpsFilterDecision.rejected(GpsRejectReason.ACCURACY)
         }
@@ -102,8 +117,28 @@ internal class GpsFilter(private val activityType: ActivityKind) {
         return GpsFilterDecision.ACCEPTED
     }
 
+    private fun warmupClustered(): Boolean {
+        if (warmup.size < GPS_WARMUP_FIX_COUNT) {
+            return false
+        }
+        for (i in warmup.indices) {
+            for (j in i + 1 until warmup.size) {
+                val distance = haversineMeters(
+                    warmup[i].latitude,
+                    warmup[i].longitude,
+                    warmup[j].latitude,
+                    warmup[j].longitude,
+                )
+                if (distance > GPS_WARMUP_CLUSTER_METERS) {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
     private fun isStale(fix: GpsFix): Boolean {
-        val last = lastAccepted ?: return false
+        val last = lastAccepted ?: warmup.lastOrNull() ?: return false
         if (fix.timestampEpochMs <= last.timestampEpochMs) {
             return true
         }

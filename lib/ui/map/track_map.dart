@@ -55,9 +55,11 @@ class TrackMap extends StatefulWidget {
 class _TrackMapState extends State<TrackMap> {
   MapLibreMapController? _controller;
   final List<Line> _lines = [];
+  final List<Circle> _circles = [];
   bool _styleReady = false;
   bool _useFallback = !nativeMapSupported;
   Timer? _styleTimeout;
+  int _syncGeneration = 0;
 
   @override
   void initState() {
@@ -148,31 +150,60 @@ class _TrackMapState extends State<TrackMap> {
     if (controller == null || !_styleReady) {
       return;
     }
+    final generation = ++_syncGeneration;
     try {
       for (final line in List<Line>.from(_lines)) {
         await controller.removeLine(line);
       }
       _lines.clear();
-      if (!mounted) {
+      for (final circle in List<Circle>.from(_circles)) {
+        await controller.removeCircle(circle);
+      }
+      _circles.clear();
+      if (!mounted || generation != _syncGeneration) {
         return;
       }
       final color = mapLineColor(Theme.of(context).colorScheme.primary);
-      for (final segment in splitTrackBySegment(widget.points)) {
-        if (segment.length < 2) {
-          continue;
+      final casing = Theme.of(context).brightness == Brightness.dark
+          ? '#0B0B0D'
+          : '#FFFFFF';
+      final stationary = trackIsStationary(widget.points);
+      if (stationary && widget.points.isNotEmpty) {
+        await _addPoint(controller, widget.points.last, color);
+      } else {
+        for (final segment in splitTrackBySegment(widget.points)) {
+          if (segment.isEmpty) {
+            continue;
+          }
+          if (segment.length == 1 || trackIsStationary(segment)) {
+            await _addPoint(controller, segment.last, color);
+            continue;
+          }
+          final geometry = [
+            for (final point in segment) LatLng(point.latitude, point.longitude),
+          ];
+          final outline = await controller.addLine(
+            LineOptions(
+              geometry: geometry,
+              lineColor: casing,
+              lineWidth: 8,
+              lineJoin: 'round',
+            ),
+          );
+          _lines.add(outline);
+          final line = await controller.addLine(
+            LineOptions(
+              geometry: geometry,
+              lineColor: color,
+              lineWidth: 5,
+              lineJoin: 'round',
+            ),
+          );
+          _lines.add(line);
         }
-        final line = await controller.addLine(
-          LineOptions(
-            geometry: [
-              for (final point in segment)
-                LatLng(point.latitude, point.longitude),
-            ],
-            lineColor: color,
-            lineWidth: 4.5,
-            lineJoin: 'round',
-          ),
-        );
-        _lines.add(line);
+      }
+      if (!mounted || generation != _syncGeneration) {
+        return;
       }
       await _moveCamera(controller);
       widget.handle?.trackReady = true;
@@ -181,6 +212,23 @@ class _TrackMapState extends State<TrackMap> {
         setState(() => _useFallback = true);
       }
     }
+  }
+
+  Future<void> _addPoint(
+    MapLibreMapController controller,
+    MapTrackPoint point,
+    String color,
+  ) async {
+    final circle = await controller.addCircle(
+      CircleOptions(
+        geometry: LatLng(point.latitude, point.longitude),
+        circleRadius: 8,
+        circleColor: color,
+        circleStrokeWidth: 3,
+        circleStrokeColor: '#FFFFFF',
+      ),
+    );
+    _circles.add(circle);
   }
 
   Future<void> _moveCamera(MapLibreMapController controller) async {

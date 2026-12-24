@@ -9,6 +9,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
+
+/** Drop GPS callbacks older than this. Matches a short last-known age window. */
+internal const val GPS_MAX_FIX_AGE_NANOS = 10_000_000_000L
 
 /** GPS_PROVIDER only. Callbacks run on a dedicated HandlerThread. */
 internal class GpsClient(
@@ -22,6 +26,11 @@ internal class GpsClient(
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
+            val ageNanos =
+                SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
+            if (ageNanos > GPS_MAX_FIX_AGE_NANOS) {
+                return
+            }
             onFix(location.toGpsFix())
         }
 

@@ -226,6 +226,11 @@ class _ActivityMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Draw the stored samples on live tiles so a saved activity always shows
+    // the route, or a point when the recording never left one place.
+    if (track.isNotEmpty) {
+      return TrackMap(points: track);
+    }
     final path = activity.mapSnapshotPath;
     if (path != null && snapshotFileExists(path)) {
       return ClipRRect(

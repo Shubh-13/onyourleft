@@ -34,6 +34,8 @@ class DistanceMathTest {
 
         val noisy = buildAcceptedSample(gps(2000, 0.00003, 0.0, 8.0), 1, 0, 1000, first)
         assertEquals(0.0, noisy.distanceDeltaMeters, 0.0)
+        assertEquals(first.latitude, noisy.latitude, 0.0)
+        assertEquals(first.longitude, noisy.longitude, 0.0)
 
         val resumed = buildAcceptedSample(gps(10000, 0.01, 0.0), 2, 1, 2000, second)
         assertEquals(0.0, resumed.distanceDeltaMeters, 0.0)
@@ -41,6 +43,8 @@ class DistanceMathTest {
 
         val jitter = buildAcceptedSample(gps(3000, 0.000001, 0.0), 1, 0, 1000, first)
         assertEquals(0.0, jitter.distanceDeltaMeters, 0.0)
+        assertEquals(first.latitude, jitter.latitude, 0.0)
+        assertEquals(first.longitude, jitter.longitude, 0.0)
         assertEquals(0.5, STATIONARY_DISTANCE_METERS, 0.0)
     }
 

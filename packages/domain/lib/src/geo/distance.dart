@@ -20,8 +20,9 @@ class DistanceStep {
 /// Geodesic delta from [previous] to the new coordinates.
 ///
 /// The first sample of a segment has delta 0, so pause gaps are excluded.
-/// Near-stationary accepted fixes still produce a stored sample with delta 0.
-/// Cumulative distance is monotonic non-decreasing.
+/// Near-stationary accepted fixes still produce a stored sample with delta 0
+/// and keep the previous coordinates, so GPS wander does not accumulate into
+/// a scribbled track. Cumulative distance is monotonic non-decreasing.
 DistanceStep computeDistanceStep({
   required LocationSample? previous,
   required int segmentIndex,
@@ -73,6 +74,9 @@ LocationSample buildAcceptedSample({
     longitude: fix.longitude,
     horizontalAccuracyMeters: fix.horizontalAccuracyMeters,
   );
+  final held = previous != null &&
+      previous.segmentIndex == segmentIndex &&
+      step.distanceDeltaMeters == 0;
   return LocationSample(
     activityId: activityId,
     sequence: sequence,
@@ -80,8 +84,8 @@ LocationSample buildAcceptedSample({
     timestampEpochMs: fix.timestampEpochMs,
     elapsedRealtimeNanos: fix.elapsedRealtimeNanos,
     movingElapsedMs: movingElapsedMs,
-    latitude: fix.latitude,
-    longitude: fix.longitude,
+    latitude: held ? previous.latitude : fix.latitude,
+    longitude: held ? previous.longitude : fix.longitude,
     altitudeMeters: fix.altitudeMeters,
     horizontalAccuracyMeters: fix.horizontalAccuracyMeters,
     verticalAccuracyMeters: fix.verticalAccuracyMeters,

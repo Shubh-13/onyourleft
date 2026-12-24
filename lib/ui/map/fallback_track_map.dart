@@ -94,8 +94,8 @@ class _FallbackTrackPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     for (final segment in segments) {
-      if (segment.length == 1) {
-        canvas.drawCircle(project(segment.first), 5, Paint()..color = accent);
+      if (segment.length == 1 || trackIsStationary(segment)) {
+        canvas.drawCircle(project(segment.last), 5, Paint()..color = accent);
         continue;
       }
       final path = Path()..moveTo(project(segment.first).dx, project(segment.first).dy);
