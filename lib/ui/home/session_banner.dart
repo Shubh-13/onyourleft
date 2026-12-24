@@ -90,7 +90,7 @@ class SessionBanner extends ConsumerWidget {
       ref.read(sessionControllerProvider.notifier).clear();
       ref.read(historyEpochProvider.notifier).bump();
       if (context.mounted) {
-        context.go('/activity/$id');
+        context.go('/activity/$id/save');
       }
     } catch (error) {
       if (context.mounted) {

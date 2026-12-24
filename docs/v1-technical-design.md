@@ -134,6 +134,9 @@ Inserted when recording starts so an in-progress session can be recovered.
 | `lastSampleSequence` | `INTEGER` | `-1` if none |
 | `currentSegmentIndex` | `INTEGER` | Increments on resume |
 | `updatedAtEpochMs` | `INTEGER` | Last durable write |
+| `title` | `TEXT` NULL | User title, editable after save |
+| `notes` | `TEXT` NULL | User description, editable after save |
+| `mapSnapshotPath` | `TEXT` NULL | App-private PNG of the route on map tiles |
 
 Indexes: `startedAtEpochMs`, `status`. Summary columns are caches for calendar and headers. Detail and splits treat samples as the source of truth.
 
@@ -244,7 +247,7 @@ Use Android `LocationManager` with `GPS_PROVIDER` only. Do not use network or fu
 - After lock, reject accuracy > 25 m
 - Reject implied speed above 12 m/s for run or 6 m/s for walk
 - Drop mock locations and stale timestamps
-- Store raw GPS altitude when present; summary gain/loss uses a 3 m noise threshold
+- Store raw GPS altitude when present; the elevation graph and gain/loss smooth GPS noise, then apply a 3 m threshold
 
 ### Callbacks into storage
 
@@ -306,7 +309,9 @@ Maps and charts do not load every sample column. Map queries select `segmentInde
 
 **Live recording.** Full-screen map, follow camera, metric strip (duration, distance, current pace, GPS status), pause/resume/stop. Optional keep-screen-on. Same screen for run and walk.
 
-**Activity detail.** Shown after stop and later from calendar or recents. Map of the saved trace with the polyline broken at pauses, summary metrics, graphs of pace, distance, and elevation or heart rate when those series exist. Missing series omit that graph only. A control opens the split view. Map and chart loads use column projections rather than full sample rows.
+**Save activity.** After stop, the user can set a title and description. The app stores a snapshot of the route on map tiles with that activity.
+
+**Activity detail.** Shown after save and later from calendar or recents. Saved map snapshot of the route on tiles, summary metrics, graphs of pace, distance, and elevation or heart rate when those series exist. Missing series omit that graph only. Title and description can be edited. The activity can be deleted. A control opens the split view. Map and chart loads use column projections rather than full sample rows.
 
 **Calendar.** Month grid. Dates with completed activities are marked. Selecting a date lists that day’s runs and walks.
 

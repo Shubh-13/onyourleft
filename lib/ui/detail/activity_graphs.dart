@@ -54,6 +54,7 @@ class ActivityGraphs extends StatelessWidget {
             title: 'Elevation',
             spots: elevationSpots,
             unit: elevationUnitLabel(units),
+            minSpan: displayElevationMeters(25, units),
           ),
           const SizedBox(height: 12),
         ] else if (heartSpots.length >= 2) ...[
@@ -116,11 +117,14 @@ List<FlSpot> _elevationSpots(
   List<ElevationGraphPoint> points,
   UnitSystem units,
 ) {
+  final smoothed = smoothElevationSeries([
+    for (final point in points) point.altitudeMeters,
+  ]);
   return [
-    for (final point in points)
+    for (var i = 0; i < points.length && i < smoothed.length; i++)
       FlSpot(
-        point.movingElapsedMs / 60000,
-        displayElevationMeters(point.altitudeMeters, units),
+        points[i].movingElapsedMs / 60000,
+        displayElevationMeters(smoothed[i], units),
       ),
   ];
 }

@@ -26,6 +26,9 @@ Activity activityFromRow(ActivityRow row) {
     lastSampleSequence: row.lastSampleSequence,
     currentSegmentIndex: row.currentSegmentIndex,
     updatedAtEpochMs: row.updatedAtEpochMs,
+    title: row.title,
+    notes: row.notes,
+    mapSnapshotPath: row.mapSnapshotPath,
   );
 }
 
@@ -52,6 +55,9 @@ ActivitiesCompanion activityToCompanion(Activity activity) {
     lastSampleSequence: Value(activity.lastSampleSequence),
     currentSegmentIndex: Value(activity.currentSegmentIndex),
     updatedAtEpochMs: Value(activity.updatedAtEpochMs),
+    title: Value(activity.title),
+    notes: Value(activity.notes),
+    mapSnapshotPath: Value(activity.mapSnapshotPath),
   );
 }
 

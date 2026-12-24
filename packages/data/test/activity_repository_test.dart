@@ -147,6 +147,23 @@ void main() {
     final recents = await activities.listCompletedRecents();
     expect(recents.map((activity) => activity.id), ['out-of-range', 'in-range']);
   });
+
+  test('metadata title and notes can be updated', () async {
+    final db = ActivityDatabase.memory();
+    addTearDown(db.close);
+    final activities = ActivityRepository(db);
+    await activities.insertActivity(
+      _completed(id: 'meta-1', startedAtEpochMs: 1000),
+    );
+    await activities.updateMetadata(
+      id: 'meta-1',
+      title: 'Evening loop',
+      notes: 'Felt easy',
+    );
+    final loaded = await activities.getById('meta-1');
+    expect(loaded?.title, 'Evening loop');
+    expect(loaded?.notes, 'Felt easy');
+  });
 }
 
 Activity _completed({required String id, required int startedAtEpochMs}) {

@@ -3,7 +3,7 @@ package app.onyourleft.recording
 import android.content.Context
 import java.io.File
 
-internal const val ACTIVITY_SCHEMA_VERSION = 1
+internal const val ACTIVITY_SCHEMA_VERSION = 2
 internal const val ACTIVITY_DB_NAME = "activity.db"
 
 /** SQLite writer for the recording service. Same file and names as Drift. */

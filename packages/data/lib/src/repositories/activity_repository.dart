@@ -51,6 +51,25 @@ class ActivityRepository {
         .write(activityToCompanion(activity));
   }
 
+  /// Updates user-editable metadata without rewriting summary caches.
+  Future<void> updateMetadata({
+    required String id,
+    String? title,
+    String? notes,
+    String? mapSnapshotPath,
+  }) {
+    return (_db.update(_db.activities)..where((row) => row.id.equals(id))).write(
+      ActivitiesCompanion(
+        title: Value(title),
+        notes: Value(notes),
+        mapSnapshotPath: mapSnapshotPath == null
+            ? const Value.absent()
+            : Value(mapSnapshotPath),
+        updatedAtEpochMs: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
+  }
+
   Future<Activity?> getById(String id) async {
     final row = await (_db.select(_db.activities)
           ..where((tbl) => tbl.id.equals(id)))

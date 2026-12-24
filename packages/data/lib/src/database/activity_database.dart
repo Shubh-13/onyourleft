@@ -27,6 +27,13 @@ class ActivityDatabase extends _$ActivityDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (migrator, from, to) async {
+          if (from < 2) {
+            await migrator.addColumn(activities, activities.title);
+            await migrator.addColumn(activities, activities.notes);
+            await migrator.addColumn(activities, activities.mapSnapshotPath);
+          }
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
           await customStatement(

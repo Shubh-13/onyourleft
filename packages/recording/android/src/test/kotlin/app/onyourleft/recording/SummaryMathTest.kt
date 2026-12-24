@@ -8,17 +8,24 @@ import org.junit.Test
 
 class SummaryMathTest {
     @Test
-    fun elevationUsesThreeMeterThreshold() {
-        val samples = listOf(
-            sample(0, 100.0),
-            sample(1, 102.0),
-            sample(2, 104.0),
-            sample(3, 101.0),
-        )
+    fun elevationIgnoresGpsAltitudeThatKeepsJumping() {
+        val samples = (0 until 40).map { index ->
+            sample(index, if (index % 2 == 0) 948.0 else 920.0)
+        }
         val summary = computeElevationSummary(samples)
         assertTrue(summary.hasElevationData)
-        assertEquals(4.0, summary.gainMeters!!, 0.0)
-        assertEquals(3.0, summary.lossMeters!!, 0.0)
+        assertTrue(summary.gainMeters!! < 8.0)
+        assertTrue(summary.lossMeters!! < 8.0)
+    }
+
+    @Test
+    fun sustainedClimbStillCountsAsElevationGain() {
+        val samples = (0 until 40).map { index ->
+            sample(index, 100.0 + index * 0.5)
+        }
+        val summary = computeElevationSummary(samples)
+        assertTrue(summary.hasElevationData)
+        assertTrue(summary.gainMeters!! > 8.0)
     }
 
     @Test

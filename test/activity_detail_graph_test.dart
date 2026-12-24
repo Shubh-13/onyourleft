@@ -47,5 +47,7 @@ void main() {
     expect(find.byKey(const Key('graph-pace')), findsOneWidget);
     expect(find.text('Pace'), findsWidgets);
     expect(find.text('Distance'), findsWidgets);
+    expect(find.byTooltip('Edit'), findsOneWidget);
+    expect(find.byTooltip('Delete'), findsOneWidget);
   });
 }

@@ -28,7 +28,7 @@ class ActivityTile extends StatelessWidget {
             color: Theme.of(context).colorScheme.primary,
           ),
         ),
-        title: Text(activityTypeLabel(activity.type)),
+        title: Text(activityDisplayTitle(activity)),
         subtitle: Text(formatWhen(activity.startedAtEpochMs)),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,

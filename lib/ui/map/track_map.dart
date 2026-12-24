@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:data/data.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -9,17 +10,43 @@ import 'fallback_track_map.dart';
 import 'map_support.dart';
 import 'track_geometry.dart';
 
+class TrackMapHandle {
+  MapLibreMapController? controller;
+  bool styleReady = false;
+  bool trackReady = false;
+
+  Future<Uint8List?> takeSnapshot() async {
+    final deadline = DateTime.now().add(const Duration(seconds: 12));
+    while ((!styleReady || !trackReady) && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    final map = controller;
+    if (map == null || !styleReady) {
+      return null;
+    }
+    // Style load is not the same as tiles and the route line being painted.
+    await Future<void>.delayed(const Duration(seconds: 4));
+    try {
+      return await map.takeSnapshot();
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 class TrackMap extends StatefulWidget {
   const TrackMap({
     super.key,
     required this.points,
     this.follow = false,
     this.rounded = true,
+    this.handle,
   });
 
   final List<MapTrackPoint> points;
   final bool follow;
   final bool rounded;
+  final TrackMapHandle? handle;
 
   @override
   State<TrackMap> createState() => _TrackMapState();
@@ -36,7 +63,7 @@ class _TrackMapState extends State<TrackMap> {
   void initState() {
     super.initState();
     if (!_useFallback) {
-      _styleTimeout = Timer(const Duration(seconds: 8), () {
+      _styleTimeout = Timer(const Duration(seconds: 20), () {
         if (mounted && !_styleReady) {
           setState(() => _useFallback = true);
         }
@@ -82,9 +109,14 @@ class _TrackMapState extends State<TrackMap> {
             myLocationEnabled: false,
             compassEnabled: false,
             attributionEnabled: true,
-            onMapCreated: (controller) => _controller = controller,
+            onMapCreated: (controller) {
+              _controller = controller;
+              widget.handle?.controller = controller;
+            },
             onStyleLoadedCallback: () async {
               _styleReady = true;
+              widget.handle?.styleReady = true;
+              widget.handle?.trackReady = false;
               _styleTimeout?.cancel();
               await _syncTrack();
             },
@@ -132,7 +164,8 @@ class _TrackMapState extends State<TrackMap> {
         final line = await controller.addLine(
           LineOptions(
             geometry: [
-              for (final point in segment) LatLng(point.latitude, point.longitude),
+              for (final point in segment)
+                LatLng(point.latitude, point.longitude),
             ],
             lineColor: color,
             lineWidth: 4.5,
@@ -142,6 +175,7 @@ class _TrackMapState extends State<TrackMap> {
         _lines.add(line);
       }
       await _moveCamera(controller);
+      widget.handle?.trackReady = true;
     } catch (_) {
       if (mounted) {
         setState(() => _useFallback = true);
@@ -160,13 +194,6 @@ class _TrackMapState extends State<TrackMap> {
       );
       return;
     }
-    if (widget.points.length == 1) {
-      final point = widget.points.first;
-      await controller.animateCamera(
-        CameraUpdate.newLatLngZoom(LatLng(point.latitude, point.longitude), 15),
-      );
-      return;
-    }
     var minLat = widget.points.first.latitude;
     var maxLat = minLat;
     var minLon = widget.points.first.longitude;
@@ -176,6 +203,16 @@ class _TrackMapState extends State<TrackMap> {
       maxLat = point.latitude > maxLat ? point.latitude : maxLat;
       minLon = point.longitude < minLon ? point.longitude : minLon;
       maxLon = point.longitude > maxLon ? point.longitude : maxLon;
+    }
+    // Stationary tracks collapse to a point. Zero-size bounds leave the map blank.
+    final collapsed =
+        (maxLat - minLat).abs() < 0.0002 && (maxLon - minLon).abs() < 0.0002;
+    if (widget.points.length == 1 || collapsed) {
+      final point = widget.points.last;
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(LatLng(point.latitude, point.longitude), 15),
+      );
+      return;
     }
     await controller.animateCamera(
       CameraUpdate.newLatLngBounds(

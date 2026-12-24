@@ -53,6 +53,12 @@ class Activities extends Table {
 
   IntColumn get updatedAtEpochMs => integer()();
 
+  TextColumn get title => text().nullable()();
+
+  TextColumn get notes => text().nullable()();
+
+  TextColumn get mapSnapshotPath => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

@@ -29,9 +29,16 @@ void main() {
     final stationary = estimateCaloriesKcal(
       type: ActivityType.run,
       distanceMeters: 0,
-      durationMs: 3600000,
+      durationMs: 10000,
     );
-    expect(stationary, closeTo(9.8 * 70, 1e-9));
+    expect(stationary, 0);
+
+    final barelyMoved = estimateCaloriesKcal(
+      type: ActivityType.run,
+      distanceMeters: 8,
+      durationMs: 15000,
+    );
+    expect(barelyMoved, 0);
   });
 
   test('steps use the device counter or a distance fallback', () {

@@ -7,11 +7,13 @@ class MetricLineChart extends StatelessWidget {
     required this.title,
     required this.spots,
     this.unit = '',
+    this.minSpan,
   });
 
   final String title;
   final List<FlSpot> spots;
   final String unit;
+  final double? minSpan;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +34,8 @@ class MetricLineChart extends StatelessWidget {
                       LineChartData(
                         minX: spots.first.x,
                         maxX: spots.last.x,
+                        minY: _axisMin(spots, minSpan),
+                        maxY: _axisMax(spots, minSpan),
                         gridData: const FlGridData(show: false),
                         borderData: FlBorderData(show: false),
                         titlesData: const FlTitlesData(show: false),
@@ -68,4 +72,36 @@ class MetricLineChart extends StatelessWidget {
       ),
     );
   }
+}
+
+double? _axisMin(List<FlSpot> spots, double? minSpan) {
+  final bounds = _axisBounds(spots, minSpan);
+  return bounds?.$1;
+}
+
+double? _axisMax(List<FlSpot> spots, double? minSpan) {
+  final bounds = _axisBounds(spots, minSpan);
+  return bounds?.$2;
+}
+
+(double, double)? _axisBounds(List<FlSpot> spots, double? minSpan) {
+  if (minSpan == null || minSpan <= 0 || spots.isEmpty) {
+    return null;
+  }
+  var minY = spots.first.y;
+  var maxY = spots.first.y;
+  for (final spot in spots) {
+    if (spot.y < minY) {
+      minY = spot.y;
+    }
+    if (spot.y > maxY) {
+      maxY = spot.y;
+    }
+  }
+  final span = maxY - minY;
+  if (span >= minSpan) {
+    return (minY, maxY);
+  }
+  final mid = (minY + maxY) / 2;
+  return (mid - minSpan / 2, mid + minSpan / 2);
 }

@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/providers.dart';
+import '../../storage/map_snapshot_store.dart';
+import '../../storage/snapshot_file.dart';
+import '../../storage/snapshot_image.dart';
 import '../format/display_format.dart';
 import '../map/track_map.dart';
 import 'activity_graphs.dart';
@@ -29,8 +32,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   }
 
   Future<_DetailData> _load() async {
-    final activity =
-        await ref.read(activityRepositoryProvider).getById(widget.activityId);
+    final activity = await ref
+        .read(activityRepositoryProvider)
+        .getById(widget.activityId);
     if (activity == null) {
       throw StateError('Activity not found');
     }
@@ -47,6 +51,65 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
           ? await heart.graph(widget.activityId)
           : const [],
     );
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _future = _load();
+    });
+    await _future;
+  }
+
+  Future<void> _edit(Activity activity) async {
+    final result = await showDialog<_EditResult>(
+      context: context,
+      builder: (context) => _EditActivityDialog(activity: activity),
+    );
+    if (result == null) {
+      return;
+    }
+    await ref
+        .read(activityRepositoryProvider)
+        .updateMetadata(
+          id: activity.id,
+          title: result.title.isEmpty ? null : result.title,
+          notes: result.notes.isEmpty ? null : result.notes,
+        );
+    ref.read(historyEpochProvider.notifier).bump();
+    await _reload();
+  }
+
+  Future<void> _delete(Activity activity) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Delete activity?'),
+          content: const Text(
+            'This removes the activity and its recorded track.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true) {
+      return;
+    }
+    await ref.read(activityRepositoryProvider).deleteActivity(activity.id);
+    await MapSnapshotStore().delete(activity.id);
+    ref.read(historyEpochProvider.notifier).bump();
+    if (mounted) {
+      context.go('/');
+    }
   }
 
   @override
@@ -69,33 +132,164 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
           );
         }
         final data = snapshot.data!;
-        return Scaffold(
-          appBar: AppBar(title: Text(activityTypeLabel(data.activity.type))),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            children: [
-              SizedBox(
-                height: 260,
-                child: TrackMap(points: data.track),
+        final activity = data.activity;
+        final canPop = Navigator.of(context).canPop();
+        return PopScope(
+          canPop: canPop,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              context.go('/');
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              leading: IconButton(
+                tooltip: 'Back',
+                onPressed: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    context.go('/');
+                  }
+                },
+                icon: const Icon(Icons.arrow_back),
               ),
-              const SizedBox(height: 16),
-              DetailMetrics(activity: data.activity, units: units),
-              const SizedBox(height: 16),
-              ActivityGraphs(
-                pace: data.pace,
-                elevation: data.elevation,
-                heartRate: data.heartRate,
-                units: units,
-              ),
-              FilledButton(
-                onPressed: () =>
-                    context.push('/activity/${widget.activityId}/splits'),
-                child: const Text('View splits'),
-              ),
-            ],
+              title: Text(activityDisplayTitle(activity)),
+              actions: [
+                IconButton(
+                  tooltip: 'Edit',
+                  onPressed: () => _edit(activity),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Delete',
+                  onPressed: () => _delete(activity),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              children: [
+                SizedBox(
+                  height: 260,
+                  child: _ActivityMap(activity: activity, track: data.track),
+                ),
+                const SizedBox(height: 16),
+                DetailMetrics(activity: activity, units: units),
+                if (activity.notes != null &&
+                    activity.notes!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(activity.notes!),
+                ],
+                const SizedBox(height: 16),
+                ActivityGraphs(
+                  pace: data.pace,
+                  elevation: data.elevation,
+                  heartRate: data.heartRate,
+                  units: units,
+                ),
+                FilledButton(
+                  onPressed: () =>
+                      context.push('/activity/${widget.activityId}/splits'),
+                  child: const Text('View splits'),
+                ),
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+class _ActivityMap extends StatelessWidget {
+  const _ActivityMap({required this.activity, required this.track});
+
+  final Activity activity;
+  final List<MapTrackPoint> track;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = activity.mapSnapshotPath;
+    if (path != null && snapshotFileExists(path)) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: snapshotImage(path),
+      );
+    }
+    return TrackMap(points: track);
+  }
+}
+
+class _EditResult {
+  const _EditResult({required this.title, required this.notes});
+
+  final String title;
+  final String notes;
+}
+
+class _EditActivityDialog extends StatefulWidget {
+  const _EditActivityDialog({required this.activity});
+
+  final Activity activity;
+
+  @override
+  State<_EditActivityDialog> createState() => _EditActivityDialogState();
+}
+
+class _EditActivityDialogState extends State<_EditActivityDialog> {
+  late final TextEditingController _title;
+  late final TextEditingController _notes;
+
+  @override
+  void initState() {
+    super.initState();
+    _title = TextEditingController(text: widget.activity.title ?? '');
+    _notes = TextEditingController(text: widget.activity.notes ?? '');
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit activity'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _title,
+            decoration: const InputDecoration(labelText: 'Title'),
+          ),
+          TextField(
+            controller: _notes,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(labelText: 'Description'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            Navigator.pop(
+              context,
+              _EditResult(title: _title.text.trim(), notes: _notes.text.trim()),
+            );
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

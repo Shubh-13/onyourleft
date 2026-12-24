@@ -233,6 +233,35 @@ class $ActivitiesTable extends Activities
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mapSnapshotPathMeta = const VerificationMeta(
+    'mapSnapshotPath',
+  );
+  @override
+  late final GeneratedColumn<String> mapSnapshotPath = GeneratedColumn<String>(
+    'mapSnapshotPath',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -256,6 +285,9 @@ class $ActivitiesTable extends Activities
     lastSampleSequence,
     currentSegmentIndex,
     updatedAtEpochMs,
+    title,
+    notes,
+    mapSnapshotPath,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -476,6 +508,27 @@ class $ActivitiesTable extends Activities
     } else if (isInserting) {
       context.missing(_updatedAtEpochMsMeta);
     }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('mapSnapshotPath')) {
+      context.handle(
+        _mapSnapshotPathMeta,
+        mapSnapshotPath.isAcceptableOrUnknown(
+          data['mapSnapshotPath']!,
+          _mapSnapshotPathMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -569,6 +622,18 @@ class $ActivitiesTable extends Activities
         DriftSqlType.int,
         data['${effectivePrefix}updatedAtEpochMs'],
       )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      mapSnapshotPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mapSnapshotPath'],
+      ),
     );
   }
 
@@ -600,6 +665,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
   final int lastSampleSequence;
   final int currentSegmentIndex;
   final int updatedAtEpochMs;
+  final String? title;
+  final String? notes;
+  final String? mapSnapshotPath;
   const ActivityRow({
     required this.id,
     required this.type,
@@ -622,6 +690,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     required this.lastSampleSequence,
     required this.currentSegmentIndex,
     required this.updatedAtEpochMs,
+    this.title,
+    this.notes,
+    this.mapSnapshotPath,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -659,6 +730,15 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     map['lastSampleSequence'] = Variable<int>(lastSampleSequence);
     map['currentSegmentIndex'] = Variable<int>(currentSegmentIndex);
     map['updatedAtEpochMs'] = Variable<int>(updatedAtEpochMs);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || mapSnapshotPath != null) {
+      map['mapSnapshotPath'] = Variable<String>(mapSnapshotPath);
+    }
     return map;
   }
 
@@ -697,6 +777,15 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       lastSampleSequence: Value(lastSampleSequence),
       currentSegmentIndex: Value(currentSegmentIndex),
       updatedAtEpochMs: Value(updatedAtEpochMs),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      mapSnapshotPath: mapSnapshotPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mapSnapshotPath),
     );
   }
 
@@ -733,6 +822,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
         json['currentSegmentIndex'],
       ),
       updatedAtEpochMs: serializer.fromJson<int>(json['updatedAtEpochMs']),
+      title: serializer.fromJson<String?>(json['title']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      mapSnapshotPath: serializer.fromJson<String?>(json['mapSnapshotPath']),
     );
   }
   @override
@@ -760,6 +852,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       'lastSampleSequence': serializer.toJson<int>(lastSampleSequence),
       'currentSegmentIndex': serializer.toJson<int>(currentSegmentIndex),
       'updatedAtEpochMs': serializer.toJson<int>(updatedAtEpochMs),
+      'title': serializer.toJson<String?>(title),
+      'notes': serializer.toJson<String?>(notes),
+      'mapSnapshotPath': serializer.toJson<String?>(mapSnapshotPath),
     };
   }
 
@@ -785,6 +880,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     int? lastSampleSequence,
     int? currentSegmentIndex,
     int? updatedAtEpochMs,
+    Value<String?> title = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    Value<String?> mapSnapshotPath = const Value.absent(),
   }) => ActivityRow(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -819,6 +917,11 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     lastSampleSequence: lastSampleSequence ?? this.lastSampleSequence,
     currentSegmentIndex: currentSegmentIndex ?? this.currentSegmentIndex,
     updatedAtEpochMs: updatedAtEpochMs ?? this.updatedAtEpochMs,
+    title: title.present ? title.value : this.title,
+    notes: notes.present ? notes.value : this.notes,
+    mapSnapshotPath: mapSnapshotPath.present
+        ? mapSnapshotPath.value
+        : this.mapSnapshotPath,
   );
   ActivityRow copyWithCompanion(ActivitiesCompanion data) {
     return ActivityRow(
@@ -879,6 +982,11 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       updatedAtEpochMs: data.updatedAtEpochMs.present
           ? data.updatedAtEpochMs.value
           : this.updatedAtEpochMs,
+      title: data.title.present ? data.title.value : this.title,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      mapSnapshotPath: data.mapSnapshotPath.present
+          ? data.mapSnapshotPath.value
+          : this.mapSnapshotPath,
     );
   }
 
@@ -905,7 +1013,10 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
           ..write('sampleCount: $sampleCount, ')
           ..write('lastSampleSequence: $lastSampleSequence, ')
           ..write('currentSegmentIndex: $currentSegmentIndex, ')
-          ..write('updatedAtEpochMs: $updatedAtEpochMs')
+          ..write('updatedAtEpochMs: $updatedAtEpochMs, ')
+          ..write('title: $title, ')
+          ..write('notes: $notes, ')
+          ..write('mapSnapshotPath: $mapSnapshotPath')
           ..write(')'))
         .toString();
   }
@@ -933,6 +1044,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     lastSampleSequence,
     currentSegmentIndex,
     updatedAtEpochMs,
+    title,
+    notes,
+    mapSnapshotPath,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -958,7 +1072,10 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
           other.sampleCount == this.sampleCount &&
           other.lastSampleSequence == this.lastSampleSequence &&
           other.currentSegmentIndex == this.currentSegmentIndex &&
-          other.updatedAtEpochMs == this.updatedAtEpochMs);
+          other.updatedAtEpochMs == this.updatedAtEpochMs &&
+          other.title == this.title &&
+          other.notes == this.notes &&
+          other.mapSnapshotPath == this.mapSnapshotPath);
 }
 
 class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
@@ -983,6 +1100,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
   final Value<int> lastSampleSequence;
   final Value<int> currentSegmentIndex;
   final Value<int> updatedAtEpochMs;
+  final Value<String?> title;
+  final Value<String?> notes;
+  final Value<String?> mapSnapshotPath;
   final Value<int> rowid;
   const ActivitiesCompanion({
     this.id = const Value.absent(),
@@ -1006,6 +1126,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     this.lastSampleSequence = const Value.absent(),
     this.currentSegmentIndex = const Value.absent(),
     this.updatedAtEpochMs = const Value.absent(),
+    this.title = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.mapSnapshotPath = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ActivitiesCompanion.insert({
@@ -1030,6 +1153,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     required int lastSampleSequence,
     required int currentSegmentIndex,
     required int updatedAtEpochMs,
+    this.title = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.mapSnapshotPath = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        type = Value(type),
@@ -1068,6 +1194,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     Expression<int>? lastSampleSequence,
     Expression<int>? currentSegmentIndex,
     Expression<int>? updatedAtEpochMs,
+    Expression<String>? title,
+    Expression<String>? notes,
+    Expression<String>? mapSnapshotPath,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1095,6 +1224,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
       if (currentSegmentIndex != null)
         'currentSegmentIndex': currentSegmentIndex,
       if (updatedAtEpochMs != null) 'updatedAtEpochMs': updatedAtEpochMs,
+      if (title != null) 'title': title,
+      if (notes != null) 'notes': notes,
+      if (mapSnapshotPath != null) 'mapSnapshotPath': mapSnapshotPath,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1121,6 +1253,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     Value<int>? lastSampleSequence,
     Value<int>? currentSegmentIndex,
     Value<int>? updatedAtEpochMs,
+    Value<String?>? title,
+    Value<String?>? notes,
+    Value<String?>? mapSnapshotPath,
     Value<int>? rowid,
   }) {
     return ActivitiesCompanion(
@@ -1145,6 +1280,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
       lastSampleSequence: lastSampleSequence ?? this.lastSampleSequence,
       currentSegmentIndex: currentSegmentIndex ?? this.currentSegmentIndex,
       updatedAtEpochMs: updatedAtEpochMs ?? this.updatedAtEpochMs,
+      title: title ?? this.title,
+      notes: notes ?? this.notes,
+      mapSnapshotPath: mapSnapshotPath ?? this.mapSnapshotPath,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1215,6 +1353,15 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     if (updatedAtEpochMs.present) {
       map['updatedAtEpochMs'] = Variable<int>(updatedAtEpochMs.value);
     }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (mapSnapshotPath.present) {
+      map['mapSnapshotPath'] = Variable<String>(mapSnapshotPath.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1245,6 +1392,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
           ..write('lastSampleSequence: $lastSampleSequence, ')
           ..write('currentSegmentIndex: $currentSegmentIndex, ')
           ..write('updatedAtEpochMs: $updatedAtEpochMs, ')
+          ..write('title: $title, ')
+          ..write('notes: $notes, ')
+          ..write('mapSnapshotPath: $mapSnapshotPath, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2962,6 +3112,9 @@ typedef $$ActivitiesTableCreateCompanionBuilder = ActivitiesCompanion Function({
   required int lastSampleSequence,
   required int currentSegmentIndex,
   required int updatedAtEpochMs,
+  Value<String?> title,
+  Value<String?> notes,
+  Value<String?> mapSnapshotPath,
   Value<int> rowid,
 });
 typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
@@ -2986,6 +3139,9 @@ typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
   Value<int> lastSampleSequence,
   Value<int> currentSegmentIndex,
   Value<int> updatedAtEpochMs,
+  Value<String?> title,
+  Value<String?> notes,
+  Value<String?> mapSnapshotPath,
   Value<int> rowid,
 });
 
@@ -3166,6 +3322,21 @@ class $$ActivitiesTableFilterComposer
 
   ColumnFilters<int> get updatedAtEpochMs => $composableBuilder(
     column: $table.updatedAtEpochMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mapSnapshotPath => $composableBuilder(
+    column: $table.mapSnapshotPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3358,6 +3529,21 @@ class $$ActivitiesTableOrderingComposer
     column: $table.updatedAtEpochMs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mapSnapshotPath => $composableBuilder(
+    column: $table.mapSnapshotPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ActivitiesTableAnnotationComposer
@@ -3465,6 +3651,17 @@ class $$ActivitiesTableAnnotationComposer
 
   GeneratedColumn<int> get updatedAtEpochMs => $composableBuilder(
     column: $table.updatedAtEpochMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get mapSnapshotPath => $composableBuilder(
+    column: $table.mapSnapshotPath,
     builder: (column) => column,
   );
 
@@ -3597,6 +3794,9 @@ class $$ActivitiesTableTableManager
                 Value<int> lastSampleSequence = const Value.absent(),
                 Value<int> currentSegmentIndex = const Value.absent(),
                 Value<int> updatedAtEpochMs = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String?> mapSnapshotPath = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActivitiesCompanion(
                 id: id,
@@ -3620,6 +3820,9 @@ class $$ActivitiesTableTableManager
                 lastSampleSequence: lastSampleSequence,
                 currentSegmentIndex: currentSegmentIndex,
                 updatedAtEpochMs: updatedAtEpochMs,
+                title: title,
+                notes: notes,
+                mapSnapshotPath: mapSnapshotPath,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3645,6 +3848,9 @@ class $$ActivitiesTableTableManager
                 required int lastSampleSequence,
                 required int currentSegmentIndex,
                 required int updatedAtEpochMs,
+                Value<String?> title = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String?> mapSnapshotPath = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActivitiesCompanion.insert(
                 id: id,
@@ -3668,6 +3874,9 @@ class $$ActivitiesTableTableManager
                 lastSampleSequence: lastSampleSequence,
                 currentSegmentIndex: currentSegmentIndex,
                 updatedAtEpochMs: updatedAtEpochMs,
+                title: title,
+                notes: notes,
+                mapSnapshotPath: mapSnapshotPath,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

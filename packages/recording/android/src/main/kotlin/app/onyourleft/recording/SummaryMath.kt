@@ -1,6 +1,8 @@
 package app.onyourleft.recording
 
 internal const val ELEVATION_NOISE_THRESHOLD_METERS = 3.0
+internal const val ELEVATION_SMOOTH_WINDOW = 11
+internal const val ELEVATION_AVERAGE_WINDOW = 15
 
 internal data class ElevationSummary(
     val hasElevationData: Boolean,
@@ -15,16 +17,17 @@ internal data class HeartRateSummary(
 )
 
 internal fun computeElevationSummary(samples: List<StoredSample>): ElevationSummary {
+    val altitudes = samples.mapNotNull { sample ->
+        sample.altitudeMeters?.takeIf { it.isFinite() }
+    }
+    if (altitudes.isEmpty()) {
+        return ElevationSummary(false, null, null)
+    }
+    val smoothed = smoothElevationSeries(altitudes)
     var reference: Double? = null
     var gain = 0.0
     var loss = 0.0
-    var sawAltitude = false
-    for (sample in samples) {
-        val altitude = sample.altitudeMeters
-        if (altitude == null || !altitude.isFinite()) {
-            continue
-        }
-        sawAltitude = true
+    for (altitude in smoothed) {
         val current = reference
         if (current == null) {
             reference = altitude
@@ -39,10 +42,73 @@ internal fun computeElevationSummary(samples: List<StoredSample>): ElevationSumm
             reference = altitude
         }
     }
-    if (!sawAltitude) {
-        return ElevationSummary(false, null, null)
-    }
     return ElevationSummary(true, gain, loss)
+}
+
+internal fun smoothElevationSeries(altitudes: List<Double>): List<Double> {
+    if (altitudes.isEmpty()) {
+        return emptyList()
+    }
+    val median = medianFilter(altitudes, ELEVATION_SMOOTH_WINDOW)
+    val averaged = movingAverage(
+        movingAverage(median, ELEVATION_AVERAGE_WINDOW),
+        ELEVATION_AVERAGE_WINDOW,
+    )
+    val smoothed = ArrayList<Double>(averaged.size)
+    var plotted: Double? = null
+    for (altitude in averaged) {
+        if (!altitude.isFinite()) {
+            continue
+        }
+        val current = plotted
+        if (current == null) {
+            plotted = altitude
+            smoothed.add(altitude)
+            continue
+        }
+        val next = if (kotlin.math.abs(altitude - current) >= ELEVATION_NOISE_THRESHOLD_METERS) {
+            altitude
+        } else {
+            current
+        }
+        plotted = next
+        smoothed.add(next)
+    }
+    return smoothed
+}
+
+private fun medianFilter(values: List<Double>, window: Int): List<Double> {
+    if (values.size < 3 || window < 3) {
+        return values.toList()
+    }
+    val radius = window / 2
+    return values.indices.map { index ->
+        val start = (index - radius).coerceAtLeast(0)
+        val end = (index + radius + 1).coerceAtMost(values.size)
+        median(values.subList(start, end))
+    }
+}
+
+private fun movingAverage(values: List<Double>, window: Int): List<Double> {
+    if (values.size < 3 || window < 3) {
+        return values.toList()
+    }
+    val radius = window / 2
+    return values.indices.map { index ->
+        val start = (index - radius).coerceAtLeast(0)
+        val end = (index + radius + 1).coerceAtMost(values.size)
+        values.subList(start, end).average()
+    }
+}
+
+private fun median(values: List<Double>): Double {
+    val sorted = values.sorted()
+    val mid = sorted.size / 2
+    return if (sorted.size % 2 == 1) {
+        sorted[mid]
+    } else {
+        (sorted[mid - 1] + sorted[mid]) / 2
+    }
 }
 
 internal fun pausedDurationFromIntervals(

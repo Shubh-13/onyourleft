@@ -1,6 +1,6 @@
 /// Drift owns schema migrations. The Android recording writer must match this
 /// version (`PRAGMA user_version`) before writing samples.
-const int activitySchemaVersion = 1;
+const int activitySchemaVersion = 2;
 
 /// App-private SQLite file name. On Android this is
 /// `Context.getDatabasePath("activity.db")`.

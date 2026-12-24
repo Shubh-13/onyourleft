@@ -27,6 +27,9 @@ class Activity {
     this.elevationLossMeters,
     this.avgHeartRateBpm,
     this.maxHeartRateBpm,
+    this.title,
+    this.notes,
+    this.mapSnapshotPath,
   });
 
   final String id;
@@ -50,6 +53,9 @@ class Activity {
   final int lastSampleSequence;
   final int currentSegmentIndex;
   final int updatedAtEpochMs;
+  final String? title;
+  final String? notes;
+  final String? mapSnapshotPath;
 
   Activity copyWith({
     String? id,
@@ -79,6 +85,12 @@ class Activity {
     int? lastSampleSequence,
     int? currentSegmentIndex,
     int? updatedAtEpochMs,
+    String? title,
+    bool clearTitle = false,
+    String? notes,
+    bool clearNotes = false,
+    String? mapSnapshotPath,
+    bool clearMapSnapshotPath = false,
   }) {
     return Activity(
       id: id ?? this.id,
@@ -110,6 +122,11 @@ class Activity {
       lastSampleSequence: lastSampleSequence ?? this.lastSampleSequence,
       currentSegmentIndex: currentSegmentIndex ?? this.currentSegmentIndex,
       updatedAtEpochMs: updatedAtEpochMs ?? this.updatedAtEpochMs,
+      title: clearTitle ? null : (title ?? this.title),
+      notes: clearNotes ? null : (notes ?? this.notes),
+      mapSnapshotPath: clearMapSnapshotPath
+          ? null
+          : (mapSnapshotPath ?? this.mapSnapshotPath),
     );
   }
 }

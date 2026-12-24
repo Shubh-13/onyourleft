@@ -1,7 +1,7 @@
 import '../models/location_sample.dart';
+import 'elevation_smooth.dart';
 
-/// Altitude changes smaller than this are treated as GPS noise.
-const double elevationNoiseThresholdMeters = 3;
+export 'elevation_smooth.dart' show elevationNoiseThresholdMeters;
 
 /// Elevation gain and loss derived from altitude samples.
 class ElevationSummary {
@@ -12,32 +12,37 @@ class ElevationSummary {
   });
 
   const ElevationSummary.none()
-      : hasElevationData = false,
-        gainMeters = null,
-        lossMeters = null;
+    : hasElevationData = false,
+      gainMeters = null,
+      lossMeters = null;
 
   final bool hasElevationData;
   final double? gainMeters;
   final double? lossMeters;
 }
 
-/// Gain/loss from altitude samples with a 3 m noise threshold.
+/// Gain/loss from altitude samples after GPS noise is smoothed.
 ///
-/// The last accepted altitude moves only when the change from that reference
-/// is at least [elevationNoiseThresholdMeters]. Samples without altitude are
-/// skipped. If no altitude samples exist, gain and loss stay null.
+/// Raw altitudes are median-filtered and averaged, then the last accepted
+/// altitude moves only when the change from that reference is at least
+/// [elevationNoiseThresholdMeters]. Samples without altitude are skipped.
+/// If no altitude samples exist, gain and loss stay null.
 ElevationSummary computeElevationSummary(List<LocationSample> samples) {
+  final altitudes = <double>[
+    for (final sample in samples)
+      if (sample.altitudeMeters != null && sample.altitudeMeters!.isFinite)
+        sample.altitudeMeters!,
+  ];
+  if (altitudes.isEmpty) {
+    return const ElevationSummary.none();
+  }
+
+  final smoothed = smoothElevationSeries(altitudes);
   double? reference;
   var gain = 0.0;
   var loss = 0.0;
-  var sawAltitude = false;
 
-  for (final sample in samples) {
-    final altitude = sample.altitudeMeters;
-    if (altitude == null || !altitude.isFinite) {
-      continue;
-    }
-    sawAltitude = true;
+  for (final altitude in smoothed) {
     if (reference == null) {
       reference = altitude;
       continue;
@@ -52,9 +57,6 @@ ElevationSummary computeElevationSummary(List<LocationSample> samples) {
     }
   }
 
-  if (!sawAltitude) {
-    return const ElevationSummary.none();
-  }
   return ElevationSummary(
     hasElevationData: true,
     gainMeters: gain,

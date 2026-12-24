@@ -57,6 +57,24 @@ String formatElevation(double? meters, UnitSystem units) {
 String activityTypeLabel(ActivityType type) =>
     type == ActivityType.run ? 'Run' : 'Walk';
 
+String activityDisplayTitle(Activity activity) {
+  final title = activity.title?.trim();
+  if (title != null && title.isNotEmpty) {
+    return title;
+  }
+  return activityTypeLabel(activity.type);
+}
+
+String defaultActivityTitle(ActivityType type, int startedAtEpochMs) {
+  final hour = DateTime.fromMillisecondsSinceEpoch(startedAtEpochMs).hour;
+  final part = hour < 12
+      ? 'Morning'
+      : hour < 17
+          ? 'Afternoon'
+          : 'Evening';
+  return '$part ${type == ActivityType.run ? 'run' : 'walk'}';
+}
+
 String formatWhen(int epochMs) {
   final when = DateTime.fromMillisecondsSinceEpoch(epochMs);
   final now = DateTime.now();

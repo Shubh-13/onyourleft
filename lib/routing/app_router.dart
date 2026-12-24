@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../ui/calendar/calendar_screen.dart';
 import '../ui/detail/detail_screen.dart';
+import '../ui/detail/save_activity_screen.dart';
 import '../ui/home/home_screen.dart';
 import '../ui/recording/recording_screen.dart';
 import '../ui/settings/settings_screen.dart';
@@ -54,6 +55,12 @@ GoRouter createAppRouter() {
             _ => null,
           };
           return RecordingScreen(startType: type);
+        },
+      ),
+      GoRoute(
+        path: '/activity/:id/save',
+        builder: (context, state) {
+          return SaveActivityScreen(activityId: state.pathParameters['id']!);
         },
       ),
       GoRoute(

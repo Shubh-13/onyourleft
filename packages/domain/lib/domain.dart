@@ -1,6 +1,7 @@
 /// Pure Dart models, GPS filter, distance, summaries, and split engine.
 library;
 
+export 'src/elevation/elevation_smooth.dart';
 export 'src/elevation/elevation_summary.dart';
 export 'src/geo/distance.dart';
 export 'src/geo/haversine.dart';

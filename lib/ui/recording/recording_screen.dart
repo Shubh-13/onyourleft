@@ -168,7 +168,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
       ref.read(historyEpochProvider.notifier).bump();
       await _wakelock.setEnabled(false);
       if (mounted) {
-        context.go('/activity/$id');
+        context.go('/activity/$id/save');
       }
     } catch (error) {
       _showError('$error');
